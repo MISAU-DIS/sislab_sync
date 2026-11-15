@@ -9,6 +9,10 @@ module Dictionary
   # a newer catalogue no longer carries is retired, rather than left behind as
   # a national fact that nobody maintains.
   #
+  # An id the catalogue merged into another row is kept as a mapping too, marked
+  # `merged`: it translates to the entry of the row that replaced it, and is
+  # never taken for an entry's identity.
+  #
   # Everything arrives as a draft. Nothing reaches a local node until somebody
   # promotes it — see Dictionary::Promotion.
   class CatalogueImporter
@@ -46,6 +50,8 @@ module Dictionary
         import_indicators
         import_test_types
         import_test_panels
+        import_rejection_reasons
+        import_merged_ids
         retire_entries_absent_from_source
       end
 
@@ -248,6 +254,49 @@ module Dictionary
       )
     end
 
+    def import_rejection_reasons
+      @source.rejection_reasons.each do |row|
+        adopt_by_name(RejectionReason, "rejection_reasons", row)
+        record = upsert(RejectionReason, "rejection_reasons", row, name: clean(row[:name]))
+        standard_code!(record, ExternalMapping::HL7_REJECT_REASON, clean(row[:hl7_code]))
+      end
+    end
+
+    # A reason that existed before the catalogue carried reasons has no key to
+    # be found by. It is the same reason if it goes by the row's name, or by a
+    # name the row says it used to have, and taking it over is what keeps a
+    # node from ending up with two entries for one reason.
+    def adopt_by_name(model, entity_type, row)
+      code = row[:id].to_s
+      return if mappings(entity_type).own.exists?(external_code: code)
+
+      names = [ row[:name], *row[:formerly] ].filter_map { |name| clean(name) }
+      claimed = mappings(entity_type).own.select(:entity_uuid)
+      record = model.where(name: names).where.not(uuid: claimed).order(:id).first
+      return if record.nil?
+
+      own_mapping!(entity_type, code, record, row[:name])
+    end
+
+    # The code a standard gives this entry, published with it like the codes of
+    # the laboratory systems. One entry per code: a table that says "hemolysis"
+    # once cannot point at two reasons.
+    def standard_code!(record, system, code)
+      scope = ExternalMapping.published.where(system: system, entity_type: record.class.entity_type)
+      held = scope.where(entity_uuid: record.uuid)
+      return if held.pluck(:external_code) == [ code ].compact
+
+      held.destroy_all
+
+      if code
+        mapping = scope.find_or_initialize_by(external_code: code)
+        republish(record.class.entity_type, mapping.entity_uuid) if mapping.persisted?
+        mapping.update!(entity_uuid: record.uuid, merged: false)
+      end
+
+      record.touch_revision!
+    end
+
     # ---------- machinery ----------
 
     def upsert(model, entity_type, row, attributes)
@@ -267,8 +316,7 @@ module Dictionary
         end
       else
         record = model.create!(attributes.merge(status: DictionaryEntry::DRAFT, status_actor: ACTOR))
-        ExternalMapping.create!(system: SYSTEM, entity_type: entity_type, entity_uuid: record.uuid,
-                                external_code: external_code, external_name: row[:name])
+        own_mapping!(entity_type, external_code, record, row[:name])
         bump(entity_type, :created)
       end
 
@@ -277,9 +325,97 @@ module Dictionary
       record
     end
 
+    # Only a code an entry was created from identifies it. A merged code points
+    # at another row's entry, and a row that returns to the catalogue under that
+    # code is a new entry, not a new name for the one it had been merged into.
     def existing_record(model, entity_type, external_code)
-      uuid = ExternalMapping.resolve(system: SYSTEM, entity_type: entity_type, external_code: external_code)
+      uuid = mappings(entity_type).own.where(external_code: external_code).pick(:entity_uuid)
       uuid && model.find_by(uuid: uuid)
+    end
+
+    def own_mapping!(entity_type, external_code, record, name)
+      mapping = mappings(entity_type).find_or_initialize_by(external_code: external_code)
+      previous = mapping.entity_uuid if mapping.persisted?
+
+      mapping.update!(entity_uuid: record.uuid, merged: false, external_name: name)
+      republish(entity_type, previous)
+    end
+
+    def mappings(entity_type)
+      ExternalMapping.published.where(system: SYSTEM, entity_type: entity_type)
+    end
+
+    # ---------- merged ids ----------
+
+    # The codes travel inside the entry they translate to, so an entry that
+    # gains or loses one has to move for the laboratories to hear of it.
+    def import_merged_ids
+      merged_ids = @source.merged_ids
+
+      Dictionary::ENTITIES.each_key do |entity_type|
+        pairs = merged_ids.fetch(entity_type, {})
+
+        pairs.each do |merged_code, kept_code|
+          uuid = @uuid_of[[ entity_type, kept_code ]]
+
+          if uuid.nil?
+            @skipped << { entity_type: entity_type, external_code: merged_code,
+                          reason: "fundido em #{kept_code}, que não existe" }
+            next
+          end
+
+          merge_mapping(entity_type, merged_code, uuid)
+        end
+
+        forget_merged_ids(entity_type, pairs.keys)
+      end
+    end
+
+    def merge_mapping(entity_type, merged_code, uuid)
+      mapping = mappings(entity_type).find_or_initialize_by(external_code: merged_code)
+      return if mapping.persisted? && mapping.merged? && mapping.entity_uuid == uuid
+
+      previous = mapping.entity_uuid if mapping.persisted?
+      had_entry_of_its_own = mapping.persisted? && !mapping.merged?
+      mapping.update!(entity_uuid: uuid, merged: true)
+
+      if had_entry_of_its_own
+        retire_merged_entry(entity_type, previous, into: uuid)
+      else
+        republish(entity_type, previous)
+      end
+
+      republish(entity_type, uuid)
+      @links["ids fundidos"] += 1
+    end
+
+    # The entry an earlier catalogue created for a row this one merged into
+    # another. Its code now translates to the surviving entry, so nothing else
+    # would ever find it to retire it.
+    def retire_merged_entry(entity_type, uuid, into:)
+      model = Dictionary.model_for!(entity_type)
+      entry = model.find_by(uuid: uuid)
+      return if entry.nil? || entry.retired? || uuid == into
+
+      kept = model.find_by(uuid: into)
+      entry.retire!(actor: ACTOR, reason: "fundido em #{kept&.national_code}")
+      @retired[entity_type] += 1
+    end
+
+    # A code this catalogue no longer lists as merged, and has not given a row
+    # of its own either, translates to nothing.
+    def forget_merged_ids(entity_type, listed)
+      mappings(entity_type).merged.where.not(external_code: listed).find_each do |mapping|
+        mapping.destroy!
+        republish(entity_type, mapping.entity_uuid)
+        @links["ids fundidos (removidos)"] += 1
+      end
+    end
+
+    def republish(entity_type, uuid)
+      return if uuid.blank?
+
+      Dictionary.model_for!(entity_type).find_by(uuid: uuid)&.touch_revision!
     end
 
     # Translates a list of catalogue key pairs into our own ids. Owners with no
@@ -327,9 +463,7 @@ module Dictionary
       Dictionary::ENTITIES.each_key do |entity_type|
         model = Dictionary.model_for!(entity_type)
 
-        ExternalMapping.where(system: SYSTEM, entity_type: entity_type)
-                       .where.not(external_code: @seen[entity_type].to_a)
-                       .find_each do |mapping|
+        mappings(entity_type).own.where.not(external_code: @seen[entity_type].to_a).find_each do |mapping|
           entry = model.find_by(uuid: mapping.entity_uuid)
           next if entry.nil? || entry.retired?
 

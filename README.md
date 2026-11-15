@@ -113,6 +113,20 @@ Não é preciso indicar códigos. Um nó local é uma unidade sanitária e sabe 
 
 A chave não carrega laboratório nenhum. Uma instância do mLab fala por todos os laboratórios da unidade com a mesma chave, e qual deles está a falar segue em cada pedido (`lab.code` na criação, `lab_code` no feed e na reclamação).
 
+#### Chave das estações dos analisadores (SISLAB Máquinas)
+
+As estações do SISLAB Máquinas lêem o dicionário para saber a que indicador nacional corresponde cada parâmetro de cada analisador. Todas usam a mesma chave, emitida uma vez para um cliente de tipo `machines`:
+
+```bash
+docker compose exec app bin/rails api_client:create \
+  NAME="SISLAB Máquinas" KIND=machines
+
+docker compose exec app bin/rails api_key:issue \
+  CLIENT="SISLAB Máquinas" SCOPES="dictionary:read"
+```
+
+Uma chave deste tipo só pode ler o dicionário (`dictionary:read`), e o nó recusa emiti-la com qualquer outro âmbito: está copiada em todas as estações, pelo que não pode abrir nada que tenha doentes. Para a substituir, emita uma nova (*Rodar*), distribua-a e só depois revogue a antiga.
+
 ---
 
 ## 3. Topologia de Serviços do Docker Compose
@@ -296,8 +310,8 @@ bin/rails dictionary:pull                       # Sincronização manual imediat
 
 O ficheiro `db/dictionary/catalogue.json` acompanha a release e contém o catálogo nacional curado —
 secções, espécimes, fármacos, organismos, indicadores com os respectivos intervalos de referência,
-exames, painéis, todas as ligações entre eles e os códigos LOINC. `dictionary:seed` carrega-o,
-acrescenta os motivos de rejeição e publica tudo, registando o acto contra `ACTOR`. É idempotente: a
+exames, painéis, motivos de rejeição, todas as ligações entre eles e os códigos LOINC.
+`dictionary:seed` carrega-o e publica tudo, registando o acto contra `ACTOR`. É idempotente: a
 identidade vem da chave de cada linha no catálogo através de `ExternalMapping`, pelo que uma segunda
 execução não duplica nem altera nada.
 
@@ -312,17 +326,35 @@ se destina a um nó cujo dicionário já foi alterado à mão.
 | Tipos de espécime | 26 |
 | Fármacos | 29 |
 | Organismos | 221 |
-| Indicadores | 247 |
-| Intervalos de referência | 375 |
+| Indicadores | 260 |
+| Intervalos de referência | 399 |
 | Exames | 114 |
 | Painéis | 7 |
-| Motivos de rejeição | 10 |
+| Motivos de rejeição | 34 |
 
 O catálogo só traz o que um laboratório consegue usar: todos os exames têm indicadores e espécime,
 todos os indicadores pertencem a um exame, a mesma medição existe uma só vez e é partilhada pelos
 exames que a reportam, e as unidades e os tempos de resposta estão escritos de uma
-só maneira. Os códigos LOINC foram conferidos com a release 2.83 e cobrem os fármacos (susceptibilidade),
-203 dos 247 indicadores e 85 dos 114 exames; os restantes ficaram sem código porque o código certo
+só maneira. Uma medição reportada noutra unidade é outro indicador: o painel "Bioquímica" recebe do
+analisador valores em unidades SI (`umol/L`, `mmol/L`, `g/L`), e tem os seus próprios indicadores para
+eles, ao lado dos indicadores em `mg/dL` dos exames avulsos.
+
+Os motivos de rejeição vêm do mesmo catálogo e chegam aos laboratórios pelo mesmo feed. O LOINC não
+tem código para cada motivo: tem o termo da pergunta, `93048-7` (*Reason for specimen rejection*), cuja
+lista de respostas é a tabela HL7 0490 (*Specimen reject reason*). É o código dessa tabela que o motivo
+leva em `external_codes`, sistema `hl7_0490` — `RH` para hemólise, `RC` para amostra coagulada, `QS`
+para volume insuficiente — e só quando a tabela descreve exactamente esse motivo; os restantes (os
+critérios de DBS, as falhas do próprio laboratório) ficam sem código. Um motivo que um nó já tinha de
+uma release anterior é reconhecido pelo nome e não é duplicado.
+
+As chaves das linhas são os ids que tinham no mLab, e viajam no feed dentro de cada entrada
+(`external_codes`, sistema `mlab`). O bloco `merged_ids` do catálogo lista os ids do mLab que deixaram
+de ter linha própria, por a medição estar guardada noutra, e a linha que os representa; chegam ao feed
+marcados `merged`. É com estes códigos que um mLab, ou uma estação do SISLAB Máquinas mapeada para os
+ids do mLab, encontra a entrada nacional de cada linha sua. Um id só é fundido noutro quando a unidade
+registada no mLab é a mesma: os canais de analisador que o mLab guardava sem unidade (exame "Enzimas")
+ficam sem tradução. Os códigos LOINC foram conferidos com a release 2.83 e cobrem os fármacos (susceptibilidade),
+216 dos 260 indicadores e 85 dos 114 exames; os restantes ficaram sem código porque o código certo
 depende de uma unidade, de um espécime ou de um método que a entrada não fixa, e são curados no nó
 nacional (secção 6.6).
 

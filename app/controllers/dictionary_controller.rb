@@ -14,7 +14,7 @@ class DictionaryController < ApplicationController
       { active: model.active.count, draft: model.drafts.count, retired: model.retired.count }
     end
 
-    @cursor = Dictionary.cursor
+    @cursor = SislabSync.national? ? Dictionary.cursor : Dictionary.highest_revision
     @local_cursor = SyncCursor.for(SyncCursor::DICTIONARY) if SislabSync.local?
 
     # The whole-dictionary figure, so the gap is visible on the way in rather

@@ -6,7 +6,8 @@ module Dictionary
   #
   # The national node is the only author of the dictionary. This file is where
   # that authorship begins — a curated list of sections, specimens, tests, the
-  # indicators each test reports and their LOINC codes — and from the moment it
+  # indicators each test reports and their LOINC codes, and the reasons a
+  # sample is refused — and from the moment it
   # is loaded every change is made on the national node and travels to the
   # laboratories down the feed. Nothing reads a laboratory system to build it.
   #
@@ -18,6 +19,10 @@ module Dictionary
   # them. The ids are the ones the rows had in mLab, where the catalogue was
   # first taken from, which is what lets a laboratory still running mLab be
   # translated to national codes.
+  #
+  # `merged_ids` lists the mLab ids that have no row here because the catalogue
+  # keeps their measurement under another row, and names that row. A result a
+  # laboratory files under the old id belongs to the entry of the row named.
   class Catalogue
     class Missing < StandardError; end
 
@@ -29,6 +34,7 @@ module Dictionary
       indicators indicator_ranges test_types
       test_type_indicator_links test_type_specimen_links test_type_organism_links
       test_panels test_panel_test_type_links
+      rejection_reasons
     ].freeze
 
     def self.available?(path = self::DEFAULT_PATH)
@@ -55,6 +61,14 @@ module Dictionary
 
     ENTITIES.each do |entity|
       define_method(entity) { rows(entity) }
+    end
+
+    # { "indicators" => { "524" => "205" }, ... }: the id that went away, and
+    # the row that stands for it now.
+    def merged_ids
+      (@data[:merged_ids] || {}).to_h do |entity_type, pairs|
+        [ entity_type.to_s, pairs.to_h { |merged, kept| [ merged.to_s, kept.to_s ] } ]
+      end
     end
 
     private

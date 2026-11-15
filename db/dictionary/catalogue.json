@@ -2,6 +2,218 @@
   "meta": {
     "loinc_version": "2.83"
   },
+  "merged_ids": {
+    "indicators": {
+      "52": 69,
+      "188": 229,
+      "201": 69,
+      "202": 58,
+      "203": 184,
+      "267": 205,
+      "268": 207,
+      "269": 206,
+      "270": 259,
+      "271": 266,
+      "272": 260,
+      "274": 262,
+      "275": 263,
+      "276": 265,
+      "277": 264,
+      "279": 244,
+      "281": 241,
+      "282": 242,
+      "283": 243,
+      "324": 311,
+      "325": 310,
+      "332": 329,
+      "433": 208,
+      "437": 58,
+      "470": 146,
+      "472": 244,
+      "474": 136,
+      "476": 237,
+      "477": 238,
+      "478": 280,
+      "481": 133,
+      "482": 134,
+      "483": 309,
+      "484": 229,
+      "485": 185,
+      "486": 186,
+      "524": 205,
+      "525": 206,
+      "526": 260,
+      "531": 207,
+      "542": 289
+    },
+    "drugs": {
+      "17": 3
+    },
+    "organisms": {
+      "31": 19,
+      "125": 5,
+      "224": 222
+    },
+    "rejection_reasons": {
+      "14": 30,
+      "23": 13,
+      "34": 13,
+      "31": 15,
+      "32": 16,
+      "35": 26
+    }
+  },
+  "rejection_reasons": [
+    {
+      "id": 1,
+      "name": "Tubo mal identificado",
+      "hl7_code": "RM"
+    },
+    {
+      "id": 2,
+      "name": "Supersaturação (DBS)"
+    },
+    {
+      "id": 3,
+      "name": "Volume insuficiente",
+      "hl7_code": "QS"
+    },
+    {
+      "id": 4,
+      "name": "Mancha espalhada (DBS)"
+    },
+    {
+      "id": 5,
+      "name": "Amostra coagulada",
+      "hl7_code": "RC"
+    },
+    {
+      "id": 6,
+      "name": "Manchas sobrepostas (DBS)"
+    },
+    {
+      "id": 7,
+      "name": "Anéis de soro (DBS)"
+    },
+    {
+      "id": 8,
+      "name": "Papel riscado ou danificado (DBS)"
+    },
+    {
+      "id": 9,
+      "name": "Amostra hemolisada",
+      "hl7_code": "RH"
+    },
+    {
+      "id": 10,
+      "name": "Manchas que não podem ser eluídas (DBS)"
+    },
+    {
+      "id": 11,
+      "name": "Amostra derramada em trânsito"
+    },
+    {
+      "id": 12,
+      "name": "Recipiente partido",
+      "hl7_code": "RB"
+    },
+    {
+      "id": 13,
+      "name": "Identificação da amostra não coincide com a requisição",
+      "hl7_code": "RI"
+    },
+    {
+      "id": 15,
+      "name": "Recipiente sem amostra"
+    },
+    {
+      "id": 16,
+      "name": "Amostra recebida sem requisição"
+    },
+    {
+      "id": 17,
+      "name": "Transporte ou conservação inadequados",
+      "hl7_code": "RR",
+      "formerly": [
+        "Cadeia de frio quebrada"
+      ]
+    },
+    {
+      "id": 18,
+      "name": "Amostra lipémica"
+    },
+    {
+      "id": 19,
+      "name": "Recipiente ou anticoagulante inadequado"
+    },
+    {
+      "id": 20,
+      "name": "Requisição recebida sem amostra"
+    },
+    {
+      "id": 21,
+      "name": "Data de colheita em falta",
+      "hl7_code": "RD"
+    },
+    {
+      "id": 22,
+      "name": "Nome ou assinatura do requisitante em falta"
+    },
+    {
+      "id": 24,
+      "name": "Requisição contaminada com amostra"
+    },
+    {
+      "id": 25,
+      "name": "Amostra duplicada"
+    },
+    {
+      "id": 26,
+      "name": "Tempo entre colheita e recepção excedido",
+      "hl7_code": "EX"
+    },
+    {
+      "id": 27,
+      "name": "Embalagem inadequada"
+    },
+    {
+      "id": 28,
+      "name": "Amostra inadequada para o exame"
+    },
+    {
+      "id": 29,
+      "name": "Exame inadequado para a condição clínica"
+    },
+    {
+      "id": 30,
+      "name": "Amostra sem identificação",
+      "hl7_code": "RA"
+    },
+    {
+      "id": 33,
+      "name": "Informação obrigatória em falta"
+    },
+    {
+      "id": 36,
+      "name": "Equipamento avariado"
+    },
+    {
+      "id": 37,
+      "name": "Falta de reagentes"
+    },
+    {
+      "id": 38,
+      "name": "Falha no controlo de qualidade"
+    },
+    {
+      "id": 39,
+      "name": "Falta de pessoal"
+    },
+    {
+      "id": 40,
+      "name": "Falha de energia"
+    }
+  ],
   "departments": [
     {
       "id": 1,
@@ -6866,6 +7078,78 @@
       "value_type": "AutoComplete"
     },
     {
+      "id": 467,
+      "name": "Albumina (g/L)",
+      "unit": "g/L",
+      "description": null,
+      "value_type": "Numeric",
+      "loinc_code": "1751-7"
+    },
+    {
+      "id": 468,
+      "name": "Bilirrubina directa (umol/L)",
+      "unit": "umol/L",
+      "description": null,
+      "value_type": "Numeric",
+      "loinc_code": "14629-0"
+    },
+    {
+      "id": 469,
+      "name": "Bilirrubina total (umol/L)",
+      "unit": "umol/L",
+      "description": null,
+      "value_type": "Numeric",
+      "loinc_code": "14631-6"
+    },
+    {
+      "id": 471,
+      "name": "Creatinina (umol/L)",
+      "unit": "umol/L",
+      "description": null,
+      "value_type": "Numeric",
+      "loinc_code": "14682-9"
+    },
+    {
+      "id": 473,
+      "name": "Ferro (umol/L)",
+      "unit": "umol/L",
+      "description": null,
+      "value_type": "Numeric",
+      "loinc_code": "14798-3"
+    },
+    {
+      "id": 475,
+      "name": "Glicose (mmol/L)",
+      "unit": "mmol/L",
+      "description": null,
+      "value_type": "Numeric",
+      "loinc_code": "14749-6"
+    },
+    {
+      "id": 479,
+      "name": "Proteínas totais (g/L)",
+      "unit": "g/L",
+      "description": null,
+      "value_type": "Numeric",
+      "loinc_code": "2885-2"
+    },
+    {
+      "id": 480,
+      "name": "Ureia (mmol/L)",
+      "unit": "mmol/L",
+      "description": null,
+      "value_type": "Numeric",
+      "loinc_code": "22664-7"
+    },
+    {
+      "id": 487,
+      "name": "Triglicerídeos (mmol/L)",
+      "unit": "mmol/L",
+      "description": null,
+      "value_type": "Numeric",
+      "loinc_code": "14927-8"
+    },
+    {
       "id": 488,
       "name": "WBC-BF",
       "unit": "10^3/uL",
@@ -7005,6 +7289,38 @@
       "description": "Actividade da protrombina",
       "value_type": "Numeric",
       "loinc_code": "5894-1"
+    },
+    {
+      "id": 536,
+      "name": "Cálcio (mmol/L)",
+      "unit": "mmol/L",
+      "description": "Cálcio",
+      "value_type": "Numeric",
+      "loinc_code": "2000-8"
+    },
+    {
+      "id": 537,
+      "name": "Magnésio (mmol/L)",
+      "unit": "mmol/L",
+      "description": "Magnésio",
+      "value_type": "Numeric",
+      "loinc_code": "2601-3"
+    },
+    {
+      "id": 538,
+      "name": "Ácido úrico (umol/L)",
+      "unit": "umol/L",
+      "description": "Ácido úrico",
+      "value_type": "Numeric",
+      "loinc_code": "14933-6"
+    },
+    {
+      "id": 539,
+      "name": "CRP (mg/L)",
+      "unit": "mg/L",
+      "description": "Proteína C-reactiva",
+      "value_type": "Numeric",
+      "loinc_code": "1988-5"
     },
     {
       "id": 543,
@@ -10399,6 +10715,66 @@
       "value": null
     },
     {
+      "test_indicator_id": 467,
+      "min_age": 0,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "35.0",
+      "upper_range": "51.9",
+      "interpretation": "ALBUMINA",
+      "value": null
+    },
+    {
+      "test_indicator_id": 468,
+      "min_age": 0,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "0.7",
+      "upper_range": "3.4",
+      "interpretation": "BILIRRUBINA DIRECTA",
+      "value": null
+    },
+    {
+      "test_indicator_id": 469,
+      "min_age": 0,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "2.4",
+      "upper_range": "21.0",
+      "interpretation": "BILIRRUBINA TOTAL",
+      "value": null
+    },
+    {
+      "test_indicator_id": 471,
+      "min_age": 0,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "71.0",
+      "upper_range": "115.0",
+      "interpretation": "CREATININA",
+      "value": null
+    },
+    {
+      "test_indicator_id": 473,
+      "min_age": 0,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "7.17",
+      "upper_range": "21.51",
+      "interpretation": "FERRO",
+      "value": null
+    },
+    {
+      "test_indicator_id": 475,
+      "min_age": 0,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "4.1",
+      "upper_range": "5.9",
+      "interpretation": "GLICOSE",
+      "value": null
+    },
+    {
       "test_indicator_id": 237,
       "min_age": 0,
       "max_age": 120,
@@ -10406,6 +10782,26 @@
       "lower_range": "30.0",
       "upper_range": "71.0",
       "interpretation": "HDL",
+      "value": null
+    },
+    {
+      "test_indicator_id": 479,
+      "min_age": 0,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "64.0",
+      "upper_range": "83.0",
+      "interpretation": "PROTEÍNA TOTAL",
+      "value": null
+    },
+    {
+      "test_indicator_id": 480,
+      "min_age": 0,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "2.5",
+      "upper_range": "7.1",
+      "interpretation": "UREIA",
       "value": null
     },
     {
@@ -10426,6 +10822,16 @@
       "lower_range": "4.5",
       "upper_range": "100.0",
       "interpretation": "AMILASE",
+      "value": null
+    },
+    {
+      "test_indicator_id": 487,
+      "min_age": 0,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "0.08",
+      "upper_range": "1.71",
+      "interpretation": "TRIGLICERÍDEOS",
       "value": null
     },
     {
@@ -10827,6 +11233,156 @@
       "upper_range": null,
       "interpretation": "Invalid",
       "value": "Inválido"
+    },
+    {
+      "test_indicator_id": 536,
+      "min_age": 5,
+      "max_age": 120,
+      "sex": "Male",
+      "lower_range": "2.15",
+      "upper_range": "2.54",
+      "interpretation": null,
+      "value": null
+    },
+    {
+      "test_indicator_id": 536,
+      "min_age": 5,
+      "max_age": 120,
+      "sex": "Female",
+      "lower_range": "2.10",
+      "upper_range": "2.59",
+      "interpretation": null,
+      "value": null
+    },
+    {
+      "test_indicator_id": 536,
+      "min_age": 0,
+      "max_age": 4,
+      "sex": "Both",
+      "lower_range": "2.10",
+      "upper_range": "2.59",
+      "interpretation": null,
+      "value": null
+    },
+    {
+      "test_indicator_id": 537,
+      "min_age": 5,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "0.66",
+      "upper_range": "1.07",
+      "interpretation": null,
+      "value": null
+    },
+    {
+      "test_indicator_id": 537,
+      "min_age": 0,
+      "max_age": 5,
+      "sex": "Both",
+      "lower_range": "0.66",
+      "upper_range": "1.07",
+      "interpretation": null,
+      "value": null
+    },
+    {
+      "test_indicator_id": 538,
+      "min_age": 1,
+      "max_age": 90,
+      "sex": "Both",
+      "lower_range": "155.0",
+      "upper_range": "357.0",
+      "interpretation": null,
+      "value": null
+    },
+    {
+      "test_indicator_id": 539,
+      "min_age": 0,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "0.0",
+      "upper_range": "10.0",
+      "interpretation": null,
+      "value": null
+    },
+    {
+      "test_indicator_id": 76,
+      "min_age": 0,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "0.0",
+      "upper_range": "5.0",
+      "interpretation": null,
+      "value": null
+    },
+    {
+      "test_indicator_id": 77,
+      "min_age": 0,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "0.0",
+      "upper_range": "2.0",
+      "interpretation": null,
+      "value": null
+    },
+    {
+      "test_indicator_id": 84,
+      "min_age": 0,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "0.2",
+      "upper_range": "1.0",
+      "interpretation": null,
+      "value": null
+    },
+    {
+      "test_indicator_id": 308,
+      "min_age": 18,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "15.0",
+      "upper_range": "45.0",
+      "interpretation": null,
+      "value": null
+    },
+    {
+      "test_indicator_id": 543,
+      "min_age": 18,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "2.0",
+      "upper_range": "3.6",
+      "interpretation": null,
+      "value": null
+    },
+    {
+      "test_indicator_id": 292,
+      "min_age": 0,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "50.0",
+      "upper_range": "150.0",
+      "interpretation": null,
+      "value": null
+    },
+    {
+      "test_indicator_id": 293,
+      "min_age": 0,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "50.0",
+      "upper_range": "150.0",
+      "interpretation": null,
+      "value": null
+    },
+    {
+      "test_indicator_id": 248,
+      "min_age": 18,
+      "max_age": 120,
+      "sex": "Both",
+      "lower_range": "30.0",
+      "upper_range": "100.0",
+      "interpretation": null,
+      "value": null
     }
   ],
   "test_types": [
@@ -12851,15 +13407,15 @@
     },
     {
       "test_type_id": 253,
-      "indicator_id": 140
+      "indicator_id": 467
     },
     {
       "test_type_id": 253,
-      "indicator_id": 137
+      "indicator_id": 468
     },
     {
       "test_type_id": 253,
-      "indicator_id": 138
+      "indicator_id": 469
     },
     {
       "test_type_id": 253,
@@ -12867,7 +13423,7 @@
     },
     {
       "test_type_id": 253,
-      "indicator_id": 143
+      "indicator_id": 471
     },
     {
       "test_type_id": 253,
@@ -12875,7 +13431,7 @@
     },
     {
       "test_type_id": 253,
-      "indicator_id": 287
+      "indicator_id": 473
     },
     {
       "test_type_id": 253,
@@ -12883,7 +13439,7 @@
     },
     {
       "test_type_id": 253,
-      "indicator_id": 204
+      "indicator_id": 475
     },
     {
       "test_type_id": 253,
@@ -12899,11 +13455,11 @@
     },
     {
       "test_type_id": 253,
-      "indicator_id": 141
+      "indicator_id": 479
     },
     {
       "test_type_id": 253,
-      "indicator_id": 142
+      "indicator_id": 480
     },
     {
       "test_type_id": 253,
@@ -12931,7 +13487,7 @@
     },
     {
       "test_type_id": 253,
-      "indicator_id": 145
+      "indicator_id": 487
     },
     {
       "test_type_id": 5,
@@ -13099,19 +13655,19 @@
     },
     {
       "test_type_id": 253,
-      "indicator_id": 241
+      "indicator_id": 536
     },
     {
       "test_type_id": 253,
-      "indicator_id": 243
+      "indicator_id": 537
     },
     {
       "test_type_id": 253,
-      "indicator_id": 434
+      "indicator_id": 538
     },
     {
       "test_type_id": 253,
-      "indicator_id": 284
+      "indicator_id": 539
     },
     {
       "test_type_id": 253,

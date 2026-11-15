@@ -51,6 +51,7 @@ module Dictionary
         break unless meta["has_more"]
       end
 
+      @applier.resolve_pending
       cursor.advance!(cursor.value) # stamps last_synced_at even when nothing moved
       self
     rescue StandardError => e

@@ -32,11 +32,33 @@ module Dictionary
       # next, and a cached "not found" would keep its links deferred for ever.
       @resolved_cache = {}
 
+      # Links and ranges are written without moving their owner: every entry
+      # keeps the revision the national node issued, and this node's counter
+      # follows the feed instead of running ahead of it.
       ApplicationRecord.transaction do
-        normalised.each { |entry| apply_entry(entry) }
-        resolve_deferrals
+        BumpsOwnerRevision.suppress do
+          normalised.each { |entry| apply_entry(entry) }
+          resolve_deferrals
+        end
+
         Sequence.ensure_at_least!(Sequence::DICTIONARY_REVISION,
                                   normalised.pluck(:revision).compact.max.to_i)
+      end
+
+      self
+    end
+
+    # Links still waiting for their target, tried again without a batch to
+    # apply. A pull that finds nothing new is otherwise the one moment nothing
+    # looks at them, and a link deferred by an interrupted sync would wait for
+    # the dictionary to change before it formed.
+    def resolve_pending
+      return self unless DictionaryLinkDeferral.exists?
+
+      @resolved_cache = {}
+
+      ApplicationRecord.transaction do
+        BumpsOwnerRevision.suppress { resolve_deferrals }
       end
 
       self
@@ -64,11 +86,7 @@ module Dictionary
 
       apply_ranges(record, entry) if entity_type == "indicators"
       apply_links(record, entity_type, entry)
-
-      # Link changes bump the owner's revision through BumpsOwnerRevision, which
-      # would replace the number the national node issued with a local one.
-      # Stamp the received revision back on, last.
-      record.update_column(:revision, entry[:revision])
+      apply_external_codes(record, entity_type, entry)
 
       @applied[entity_type] += 1
     end
@@ -147,6 +165,30 @@ module Dictionary
       end
     end
 
+    # The client-system codes the national node publishes for this entry, kept
+    # here so this node can serve them on to the laboratory's own systems.
+    #
+    # A code is looked up before the entry it belongs to: when the catalogue
+    # moves a code from one entry to another, the two entries arrive in either
+    # order, and whichever comes second must find the code where the first left
+    # it. A feed that does not carry the list at all says nothing about codes,
+    # so what is held is left as it is.
+    def apply_external_codes(record, entity_type, entry)
+      return unless entry.key?(:external_codes)
+
+      kept = Array(entry[:external_codes]).filter_map do |item|
+        next unless ExternalMapping::SYSTEMS.include?(item[:system].to_s) && item[:code].present?
+
+        mapping = ExternalMapping.published.find_or_initialize_by(
+          system: item[:system].to_s, entity_type: entity_type, external_code: item[:code].to_s
+        )
+        mapping.update!(entity_uuid: record.uuid, merged: item[:merged] ? true : false)
+        mapping.id
+      end
+
+      ExternalMapping.published.where(entity_uuid: record.uuid).where.not(id: kept).destroy_all
+    end
+
     def reconcile(link, owner_id, target_ids)
       join_model = link.join_model
       existing = join_model.where(link.owner_key => owner_id).pluck(link.target_key)
@@ -173,12 +215,7 @@ module Dictionary
         next if target.nil?
 
         unless link.join_model.exists?(link.owner_key => owner.id, link.target_key => target.id)
-          # Creating the join bumps the owner through BumpsOwnerRevision. Put the
-          # replicated number back: the owner's revision belongs to the national
-          # node, not to this one.
-          replicated_revision = owner.revision
           link.join_model.create!(link.owner_key => owner.id, link.target_key => target.id)
-          owner.update_column(:revision, replicated_revision)
         end
 
         deferral.destroy!
@@ -193,7 +230,12 @@ module Dictionary
       key = [ entity_type, national_code ]
       return @resolved_cache[key] if @resolved_cache.key?(key)
 
-      @resolved_cache[key] = Dictionary.model_for!(entity_type).find_by(national_code: national_code)
+      # Only a hit is remembered. An entry missing now may be a few lines
+      # further down this same batch, and a remembered miss would leave its
+      # links deferred until the dictionary next changed.
+      found = Dictionary.model_for!(entity_type).find_by(national_code: national_code)
+      @resolved_cache[key] = found if found
+      found
     end
   end
 end

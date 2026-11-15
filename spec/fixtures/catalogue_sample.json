@@ -1,5 +1,14 @@
 {
   "_comment": "A small catalogue in the shape of the shipped one. Deliberately carries the defects a catalogue can have, so the importer and the quality report are exercised against them: an indicator with no name, a duplicate name, an orphan indicator, a numeric indicator with no range, an inverted range, an unused specimen type, an untested drug, an unisolated organism, a test with no indicators, a test with no specimen, and an empty panel.",
+  "merged_ids": {
+    "indicators": { "9": 1 },
+    "rejection_reasons": { "9": 1 }
+  },
+  "rejection_reasons": [
+    { "id": 1, "name": "Amostra hemolisada", "hl7_code": "RH" },
+    { "id": 2, "name": "Amostra coagulada" },
+    { "id": 3, "name": "Transporte ou conservação inadequados", "hl7_code": "RR", "formerly": ["Cadeia de frio quebrada"] }
+  ],
   "departments": [
     {
       "id": 1,
