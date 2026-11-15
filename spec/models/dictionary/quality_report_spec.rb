@@ -59,6 +59,13 @@ RSpec.describe Dictionary::QualityReport do
       expect(report.rows.map(&:name)).not_to include("Hemograma completo")
     end
 
+    # Retiring a test that could not be used is the fix, not another defect.
+    it "says nothing more about an entry once it has been retired" do
+      TestType.find_by(name: "Urina II").retire!(actor: "spec")
+
+      expect(issues("test_type_without_indicators")).to be_empty
+    end
+
     it "counts the issues by kind, worst first" do
       expect(report.counts.values).to eq(report.counts.values.sort.reverse)
     end

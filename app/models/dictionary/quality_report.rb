@@ -56,7 +56,7 @@ module Dictionary
     # ordering the wrong test, and mLab has no constraint against it.
     def duplicate_names
       Dictionary.models.flat_map do |model|
-        model.all.group_by { |entry| normalise(entry.name) }
+        in_use(model).group_by { |entry| normalise(entry.name) }
              .select { |_, entries| entries.length > 1 }
              .flat_map do |_, entries|
                others = entries.map(&:national_code)
@@ -70,29 +70,29 @@ module Dictionary
 
     # A test that reports nothing cannot carry a result.
     def test_types_without_indicators
-      TestType.where.missing(:test_type_indicators)
+      in_use(TestType).where.missing(:test_type_indicators)
               .map { |entry| issue_for(entry, "test_type_without_indicators", "nenhum indicador associado") }
     end
 
     # A test with no specimen cannot be ordered: there is nothing to collect.
     def test_types_without_specimen_types
-      TestType.where.missing(:test_type_specimen_types)
+      in_use(TestType).where.missing(:test_type_specimen_types)
               .map { |entry| issue_for(entry, "test_type_without_specimen_types", "nenhum espécime associado") }
     end
 
     def test_types_without_department
-      TestType.where(department_id: nil)
+      in_use(TestType).where(department_id: nil)
               .map { |entry| issue_for(entry, "test_type_without_department", "sem secção") }
     end
 
     def indicators_without_test_type
-      Indicator.where.missing(:test_type_indicators)
+      in_use(Indicator).where.missing(:test_type_indicators)
                .map { |entry| issue_for(entry, "indicator_without_test_type", "não pertence a nenhum teste") }
     end
 
     # A numeric result with no reference interval cannot be interpreted.
     def numeric_indicators_without_ranges
-      Indicator.where(value_type: "Numeric").where.missing(:indicator_ranges)
+      in_use(Indicator).where(value_type: "Numeric").where.missing(:indicator_ranges)
                .map { |entry| issue_for(entry, "numeric_indicator_without_range", "numérico sem intervalo") }
     end
 
@@ -106,23 +106,29 @@ module Dictionary
     end
 
     def specimen_types_without_test_types
-      SpecimenType.where.missing(:test_type_specimen_types)
+      in_use(SpecimenType).where.missing(:test_type_specimen_types)
                   .map { |entry| issue_for(entry, "specimen_type_without_test_types", "nenhum teste o usa") }
     end
 
     def drugs_without_organisms
-      Drug.where.missing(:organism_drugs)
+      in_use(Drug).where.missing(:organism_drugs)
           .map { |entry| issue_for(entry, "drug_without_organisms", "nenhum organismo o testa") }
     end
 
     def organisms_without_test_types
-      Organism.where.missing(:test_type_organisms)
+      in_use(Organism).where.missing(:test_type_organisms)
               .map { |entry| issue_for(entry, "organism_without_test_types", "nenhum teste o isola") }
     end
 
     def panels_without_test_types
-      TestPanel.where.missing(:test_panel_test_types)
+      in_use(TestPanel).where.missing(:test_panel_test_types)
                .map { |entry| issue_for(entry, "test_panel_without_test_types", "painel vazio") }
+    end
+
+    # A retired entry can no longer be ordered or reported, so what it lacks is
+    # nobody's work to fix: retiring it is how the defect was dealt with.
+    def in_use(model)
+      model.where.not(status: DictionaryEntry::RETIRED)
     end
 
     def issue_for(entry, issue, detail)
