@@ -402,7 +402,7 @@ docker compose run --rm -e RAILS_ENV=test \
 
 ## 7. Execução em Ambiente Nativo (Sem Docker)
 
-Requisitos de runtime: Ruby 3.3.8, MySQL 8.4 e Redis 7.
+Requisitos de runtime: Ruby 3.3.14, MySQL 8.4 e Redis 7.
 
 ```bash
 bundle install
