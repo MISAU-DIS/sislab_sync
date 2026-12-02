@@ -81,6 +81,32 @@ RSpec.describe Dictionary::Serializer do
     end
   end
 
+  describe "what the client systems call an entry" do
+    let(:indicator) { create(:indicator) }
+
+    def map(code, **attributes)
+      ExternalMapping.create!({ system: "mlab", entity_type: "indicators", entity_uuid: indicator.uuid,
+                                external_code: code }.merge(attributes))
+    end
+
+    it "lists the entry's own code and the ones merged into it" do
+      map("524", merged: true)
+      map("205")
+
+      expect(described_class.call("indicators", indicator.reload)[:external_codes]).to eq(
+        [ { system: "mlab", code: "205", merged: false }, { system: "mlab", code: "524", merged: true } ]
+      )
+    end
+
+    # One client's private code is that client's business, and the feed goes to
+    # every laboratory in the country.
+    it "leaves out a code registered for a single client" do
+      map("HB", system: "emr", api_client: create(:api_client))
+
+      expect(described_class.call("indicators", indicator.reload)[:external_codes]).to eq([])
+    end
+  end
+
   describe "a retired entry" do
     it "says so, and carries when it happened" do
       test_type = create(:test_type)

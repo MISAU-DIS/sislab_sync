@@ -6,9 +6,10 @@ on:
   pull_request:
 
 jobs:
-  # Pinned: ubuntu-latest images carry only the newest patch of each Ruby
-  # series, and setup-ruby cannot install the 3.3.8 that .ruby-version and the
-  # Dockerfile name.
+  # Pinned: setup-ruby's prebuilt rubies for ubuntu-latest (26.04) cover only
+  # the newest patch of each series, so the patch named in .ruby-version and
+  # the Dockerfile stops installing there once a later one ships; 24.04 keeps
+  # every patch.
   lint:
     runs-on: ubuntu-24.04
     steps:

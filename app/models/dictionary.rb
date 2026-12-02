@@ -104,6 +104,13 @@ module Dictionary
       Sequence.current(Sequence::DICTIONARY_REVISION)
     end
 
+    # The newest revision this node holds. On a local node the counter can sit
+    # above it — a laboratory registered here takes a number of its own — so
+    # this, not the counter, is how far the replica has actually come.
+    def highest_revision
+      models.filter_map { |model| model.maximum(:revision) }.max.to_i
+    end
+
     def published_counts
       models.index_by(&:entity_type).transform_values { |model| model.published.count }
     end

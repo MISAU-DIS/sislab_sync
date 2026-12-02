@@ -41,6 +41,7 @@ class ApiKey < ApplicationRecord
   validates :prefix, presence: true, uniqueness: true
   validates :key_digest, presence: true
   validate :scopes_are_known
+  validate :scopes_are_within_the_client_kind
 
   scope :usable, -> { where(revoked_at: nil).where("expires_at IS NULL OR expires_at > ?", Time.current) }
 
@@ -150,5 +151,14 @@ class ApiKey < ApplicationRecord
     return if unknown.empty?
 
     errors.add(:scopes, "unknown: #{unknown.join(', ')}")
+  end
+
+  def scopes_are_within_the_client_kind
+    return if api_client.nil?
+
+    beyond = Array(scopes).map(&:to_s) & (SCOPES - api_client.allowed_scopes)
+    return if beyond.empty?
+
+    errors.add(:scopes, "not allowed for a #{api_client.kind} client: #{beyond.join(', ')}")
   end
 end

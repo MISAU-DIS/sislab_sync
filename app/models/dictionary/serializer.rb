@@ -17,7 +17,7 @@ module Dictionary
     end
 
     def as_json
-      base.merge(extras).merge(links)
+      base.merge(extras).merge(links).merge(external_codes: external_codes)
     end
 
     private
@@ -100,6 +100,15 @@ module Dictionary
         target_tat: @record.target_tat,
         performed_on_sex: @record.performed_on_sex
       }
+    end
+
+    # What the client systems call this entry. A laboratory system that still
+    # keys its catalogue on its own ids reads these to find the national entry
+    # for each of its rows, including the rows the catalogue merged into another.
+    def external_codes
+      @record.external_mappings.map do |mapping|
+        { system: mapping.system, code: mapping.external_code, merged: mapping.merged }
+      end
     end
 
     def links
