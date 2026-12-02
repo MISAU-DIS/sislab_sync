@@ -16,6 +16,16 @@
   <%= @entry.national_code %> · <%= t("dictionary.columns.revision") %> <%= @entry.revision %>
 </p>
 
+<%# What the client systems call this entry, as the feed publishes it. %>
+<% if @entry.external_mappings.any? %>
+  <div class="mt-2 flex flex-wrap items-center gap-1 text-xs text-slate-500" data-external-codes>
+    <%= t(".external_codes") %>:
+    <% @entry.external_mappings.each do |mapping| %>
+      <%= badge external_code_label(mapping.system, mapping.external_code, merged: mapping.merged) %>
+    <% end %>
+  </div>
+<% end %>
+
 <% if @entry.active? %>
   <p class="mt-3 max-w-prose text-sm text-slate-600"><%= t(".published_lede") %></p>
 <% end %>

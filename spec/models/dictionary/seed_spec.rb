@@ -65,5 +65,17 @@ RSpec.describe Dictionary::Seed do
       expect(Dictionary.models.sum { |model| model.drafts.count }).to eq(0)
       expect(result.published).to eq(Dictionary.models.sum { |model| model.active.count })
     end
+
+    # Every test of the HCM requisition form with a one-to-one match in the
+    # catalogue. "Tempo de Sangramento" is on the form and not in the catalogue.
+    it "gives the tests Apolo knows their Apolo code, beside the national code" do
+      described_class.new(actor: "spec").call
+
+      apolo = ExternalMapping.published.where(system: "apolo", entity_type: "test_types")
+      expect(apolo.count).to eq(39)
+      expect(apolo.distinct.count(:entity_uuid)).to eq(39)
+      expect(TestType.find_by(name: "Hepatite A").apolo_code).to eq("70")
+      expect(TestType.find_by(name: "Hepatite A").national_code).to match(/\AMOZ-TT-\d{4}\z/)
+    end
   end
 end

@@ -7,6 +7,7 @@
 #   bin/rails dictionary:quality
 #   ACTOR="Kelven" SKIP_BLOCKED=1 bin/rails dictionary:promote
 #   bin/rails dictionary:status
+#   bin/rails dictionary:apolo_codes            # what it would add; APPLY=1 to add it
 
 namespace :dictionary do
   task national_only: :environment do
@@ -35,6 +36,18 @@ namespace :dictionary do
     puts seed.promotion.summary
 
     Rake::Task["dictionary:quality"].invoke
+  end
+
+  desc "Add the catalogue's Apolo codes to the tests of a node already seeded (dry run; APPLY=1 to write)"
+  task apolo_codes: :national_only do
+    codes = Dictionary::ApoloCodes.new(
+      source: Dictionary::Catalogue.load(ENV.fetch("CATALOGUE", Dictionary::Catalogue::DEFAULT_PATH)),
+      apply: ENV["APPLY"].present?
+    ).call
+
+    puts(codes.apply? ? "Apolo codes written:" : "Apolo codes (dry run, nothing written; APPLY=1 to write):")
+    puts codes.summary
+    puts "\nRevision now #{Dictionary.cursor}" if codes.apply? && codes.count(:added).positive?
   end
 
   desc "Write the dictionary quality report to tmp/dictionary_quality.csv"
