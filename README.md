@@ -301,6 +301,8 @@ bin/rails dictionary:quality                    # Geração de relatório de con
 ACTOR="Administrador" SKIP_BLOCKED=1 \
   bin/rails dictionary:promote                  # Publicação e ativação estruturada de rascunhos válidos
 bin/rails dictionary:status                     # Diagnóstico do estado quantitativo do catálogo
+bin/rails dictionary:apolo_codes                # Códigos Apolo do catálogo que faltam num nó já carregado (simulação)
+APPLY=1 bin/rails dictionary:apolo_codes        # O mesmo, gravando e republicando os exames afectados
 
 # Executado no Nó Local:
 bin/rails dictionary:pull                       # Sincronização manual imediata com o nó nacional
@@ -357,6 +359,15 @@ ficam sem tradução. Os códigos LOINC foram conferidos com a release 2.83 e co
 216 dos 260 indicadores e 85 dos 114 exames; os restantes ficaram sem código porque o código certo
 depende de uma unidade, de um espécime ou de um método que a entrada não fixa, e são curados no nó
 nacional (secção 6.6).
+
+Os exames que o Apolo do Hospital Central de Maputo conhece levam também o código numérico do Apolo
+(`external_codes`, sistema `apolo`; no mLab, `test_types.local_id`): 39 exames no catálogo. O código
+Apolo fica ao lado do código nacional, que continua a ser a chave dos pedidos, das associações e do
+contrato. Um nó nacional carregado antes de o catálogo trazer estes códigos recebe-os com
+`dictionary:apolo_codes`, que por omissão só mostra o que faria e com `APPLY=1` grava: acrescenta o
+código a cada exame que ainda não o tem, dá-lhe uma revisão nova para os nós locais o receberem no pull
+seguinte, e deixa de fora (e reporta) um exame que já tenha outro código Apolo ou um código que já seja
+de outro exame. Daí em diante, o código Apolo de um exame edita-se no ecrã do exame, no nó nacional.
 
 O relatório de qualidade é gerado no fim da carga e não a bloqueia. `SKIP_BLOCKED=1` retém em rascunho
 os exames sem indicadores ou sem espécime, para serem corrigidos antes de chegarem aos laboratórios.
