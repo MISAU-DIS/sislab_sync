@@ -20,6 +20,10 @@ module Dictionary
   # first taken from, which is what lets a laboratory still running mLab be
   # translated to national codes.
   #
+  # A test row may carry an `apolo_code`: the number the Apolo system at the
+  # Hospital Central de Maputo gives that test. It is published as an external
+  # code beside the national one, and never stands in for it.
+  #
   # `merged_ids` lists the mLab ids that have no row here because the catalogue
   # keeps their measurement under another row, and names that row. A result a
   # laboratory files under the old id belongs to the entry of the row named.

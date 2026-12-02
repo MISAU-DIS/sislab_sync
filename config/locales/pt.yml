@@ -359,7 +359,18 @@ pt:
       national_code: Código nacional
       name: Nome
       loinc: LOINC
+      apolo: Apolo
       revision: Revisão
+    # How a code reads beside the system it belongs to: "Apolo 70",
+    # "id mLab 111".
+    systems:
+      mlab: id mLab
+      apolo: Apolo
+      emr: EMR
+      iblis: iBLIS
+      hl7_0490: HL7 0490
+    merged: fundido
+    no_apolo: sem código
     fields:
       name: Nome
       short_name: Nome abreviado
@@ -376,12 +387,16 @@ pt:
       target_tat: Tempo de resposta previsto
       performed_on_sex: Executado em
       department_id: Secção
+      apolo_code: Código Apolo
     hints:
       loinc_code: >-
         O código LOINC internacional. Sem ele este item não significa nada fora
         do país, e nenhuma interface FHIR ou HL7 o consegue traduzir.
       moh_code: Código interno do MISAU, se existir. Não substitui o LOINC.
       short_name: O que aparece num boletim estreito ou numa etiqueta.
+      apolo_code: >-
+        O número que o Apolo do Hospital Central de Maputo dá a este teste, se
+        tiver um. Publicado ao lado do código nacional, que não substitui.
     associations:
       none: Nada associado ainda.
       add: Associar
@@ -489,7 +504,9 @@ pt:
       loinc_coverage: Cobertura LOINC
       loinc_hint: "%{covered} de %{total} entradas activas"
       search: Procurar
-      search_placeholder: Nome, código nacional, MISAU ou LOINC
+      search_placeholder: Nome, código nacional, MISAU, LOINC, Apolo ou id mLab
+      matched_by: Encontrado por
+      matched_name: nome
       any_status: Qualquer estado
       apply: Filtrar
       none: Nenhuma entrada corresponde a este filtro.
@@ -498,6 +515,7 @@ pt:
   dictionary_entries:
     edit:
       sections: Secções desta entrada
+      external_codes: Códigos externos
       published_lede: >-
         Publicada: cada alteração — incluindo associar ou remover um indicador,
         uma amostra ou um intervalo — chega aos laboratórios na próxima
@@ -625,3 +643,12 @@ pt:
         email: Endereço de correio electrónico
         password: Palavra-passe
         role: Perfil
+      test_type:
+        apolo_code: Código Apolo
+    errors:
+      models:
+        test_type:
+          attributes:
+            apolo_code:
+              not_a_positive_integer: tem de ser um número inteiro positivo
+              taken_by: "já é o código Apolo de %{code} — %{name}"

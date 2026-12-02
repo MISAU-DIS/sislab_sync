@@ -145,7 +145,8 @@
       "short_name": "HC",
       "department_id": 1,
       "sex": "Both",
-      "target_tat": "4 horas"
+      "target_tat": "4 horas",
+      "apolo_code": 1
     },
     {
       "id": 2,
@@ -153,7 +154,8 @@
       "short_name": null,
       "department_id": 1,
       "sex": "Both",
-      "target_tat": null
+      "target_tat": null,
+      "apolo_code": 400
     },
     {
       "id": 3,

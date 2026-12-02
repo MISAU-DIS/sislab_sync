@@ -22,7 +22,13 @@ class ExternalMapping < ApplicationRecord
   # call it.
   HL7_REJECT_REASON = "hl7_0490"
 
-  SYSTEMS = [ "mlab", "emr", "iblis", HL7_REJECT_REASON ].freeze
+  # The numeric code the Apolo system at the Hospital Central de Maputo gives a
+  # test, which an mLab installed there keeps as the test type's `local_id`. It
+  # is a code beside the national one, never in its place: orders, links and
+  # the contract stay keyed on `national_code`.
+  APOLO = "apolo"
+
+  SYSTEMS = [ "mlab", "emr", "iblis", HL7_REJECT_REASON, APOLO ].freeze
 
   belongs_to :api_client, optional: true
 

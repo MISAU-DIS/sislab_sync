@@ -200,13 +200,15 @@ module Dictionary
       @source.test_types.each do |row|
         department_id = @id_of[[ "departments", row[:department_id].to_s ]]
 
-        upsert(TestType, "test_types", row,
-               name: clean(row[:name]),
-               short_name: clean(row[:short_name]),
-               department_id: department_id,
-               target_tat: clean(row[:target_tat]),
-               performed_on_sex: SEXES.fetch(row[:sex].to_s, "Both"),
-               loinc_code: clean(row[:loinc_code]))
+        record = upsert(TestType, "test_types", row,
+                        name: clean(row[:name]),
+                        short_name: clean(row[:short_name]),
+                        department_id: department_id,
+                        target_tat: clean(row[:target_tat]),
+                        performed_on_sex: SEXES.fetch(row[:sex].to_s, "Both"),
+                        loinc_code: clean(row[:loinc_code]))
+
+        apolo_code!(record, clean(row[:apolo_code]))
       end
 
       reconcile_links(
@@ -295,6 +297,15 @@ module Dictionary
       end
 
       record.touch_revision!
+    end
+
+    # A test's Apolo code, where the catalogue knows it. A row without one says
+    # nothing about Apolo, so a code given to the test by hand on the national
+    # node is left where it is.
+    def apolo_code!(record, code)
+      return if code.nil?
+
+      standard_code!(record, ExternalMapping::APOLO, code)
     end
 
     # ---------- machinery ----------
