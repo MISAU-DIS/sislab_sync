@@ -63,6 +63,67 @@
       "35": 26
     }
   },
+  "merged_names": {
+    "indicators": {
+      "52": "tb",
+      "188": "a-AMYLASE-H",
+      "201": "Resultado da microscopia do esfregaço",
+      "202": "GeneXpert MTB",
+      "203": "GeneXpert resistência à RIF",
+      "267": "PT",
+      "268": "INR",
+      "269": "APTT",
+      "270": "Rácio APTT",
+      "271": "TT",
+      "272": "Fibrinogénio",
+      "274": "Mistura 50:50 com plasma deficiente em FVIII",
+      "275": "Mistura 50:50 com plasma deficiente em F-IX",
+      "276": "Doseamento do factor IX",
+      "277": "Doseamento do factor VIII",
+      "279": "Creatina-cinase (CKN)",
+      "281": "Cálcio (Ca)",
+      "282": "Fósforo (PHOS)",
+      "283": "Magnésio (MGXB)",
+      "324": "FPSA",
+      "325": "TPSA",
+      "332": "ESTRADIOL",
+      "433": "ESR pediátrica",
+      "437": "MTB GeneXpert",
+      "470": "COL",
+      "472": "CK",
+      "474": "GGT",
+      "476": "HDL",
+      "477": "LDL",
+      "478": "LDH2",
+      "481": "ALT",
+      "482": "AST",
+      "483": "ALP",
+      "484": "AMS",
+      "485": "K",
+      "486": "Na",
+      "524": "PT",
+      "525": "APTT",
+      "526": "FIB",
+      "531": "INR",
+      "542": "HbA1c"
+    },
+    "drugs": {
+      "17": "Ceftriaxona"
+    },
+    "organisms": {
+      "31": "Acinetobacter baumannii / haemolyticus",
+      "125": "Neisseria meningitidis",
+      "224": "Stenotrophomonas maltophilia"
+    },
+    "rejection_reasons": {
+      "14": "Rótulos ausentes no recipiente e formulário de rastreamento",
+      "23": "Informações incompatíveis no formulário de solicitação e recipiente da amostra",
+      "34": "Nome na amostra e formulário não coincidem",
+      "31": "Sem amostra no recipiente",
+      "32": "Sem formulário de solicitação",
+      "35": "Amostra antiga"
+    }
+  },
   "rejection_reasons": [
     {
       "id": 1,

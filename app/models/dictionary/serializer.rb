@@ -105,9 +105,15 @@ module Dictionary
     # What the client systems call this entry. A laboratory system that still
     # keys its catalogue on its own ids reads these to find the national entry
     # for each of its rows, including the rows the catalogue merged into another.
+    # An mLab code carries the name its row had in mLab where it is known: for
+    # a merged code it is the only name the laboratory can check its row
+    # against. Other systems' mappings hold the entry's own name at the time
+    # the code was given, which says nothing about the other system.
     def external_codes
       @record.external_mappings.map do |mapping|
-        { system: mapping.system, code: mapping.external_code, merged: mapping.merged }
+        code = { system: mapping.system, code: mapping.external_code, merged: mapping.merged }
+        code[:name] = mapping.external_name if mapping.system == "mlab" && mapping.external_name.present?
+        code
       end
     end
 
