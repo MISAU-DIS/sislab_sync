@@ -111,6 +111,24 @@ RSpec.describe Dictionary::Serializer do
       )
     end
 
+    # A merged id has no row of its own whose name a laboratory could check its
+    # row against, so the name the id had in mLab travels with the code.
+    it "carries the name an mLab code has, and nothing where it has none" do
+      map("524", merged: true, external_name: "PT")
+      map("205", external_name: " ")
+
+      expect(described_class.call("indicators", indicator.reload)[:external_codes]).to eq(
+        [ { system: "mlab", code: "205", merged: false }, { system: "mlab", code: "524", merged: true, name: "PT" } ]
+      )
+    end
+
+    it "leaves out the name held beside another system's code" do
+      map("70", system: "apolo", external_name: "Hemograma")
+
+      expect(described_class.call("indicators", indicator.reload)[:external_codes])
+        .to eq([ { system: "apolo", code: "70", merged: false } ])
+    end
+
     # One client's private code is that client's business, and the feed goes to
     # every laboratory in the country.
     it "leaves out a code registered for a single client" do

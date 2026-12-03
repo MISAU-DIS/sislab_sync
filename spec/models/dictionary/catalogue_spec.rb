@@ -61,6 +61,13 @@ RSpec.describe Dictionary::Catalogue do
       end
     end
 
+    # A laboratory confirms a merged id by the name its own row has, and the
+    # id has no row here to give one.
+    it "names every merged id as it was named in mLab, and nothing else" do
+      expect(catalogue.merged_names.transform_values { |names| names.keys.sort })
+        .to eq(catalogue.merged_ids.transform_values { |pairs| pairs.keys.sort })
+    end
+
     it "gives every test type a department the catalogue also carries" do
       expect(catalogue.test_types.map { |row| row[:department_id] }.uniq - ids(:departments)).to be_empty
     end

@@ -27,6 +27,9 @@ module Dictionary
   # `merged_ids` lists the mLab ids that have no row here because the catalogue
   # keeps their measurement under another row, and names that row. A result a
   # laboratory files under the old id belongs to the entry of the row named.
+  # `merged_names` gives, beside it, the name each of those ids had in mLab: a
+  # laboratory reads it to confirm that its own row under that id is the one
+  # that was merged. A catalogue without the block simply names none.
   class Catalogue
     class Missing < StandardError; end
 
@@ -72,6 +75,14 @@ module Dictionary
     def merged_ids
       (@data[:merged_ids] || {}).to_h do |entity_type, pairs|
         [ entity_type.to_s, pairs.to_h { |merged, kept| [ merged.to_s, kept.to_s ] } ]
+      end
+    end
+
+    # { "indicators" => { "484" => "AMS" }, ... }: the name an id that went
+    # away had in mLab.
+    def merged_names
+      (@data[:merged_names] || {}).to_h do |entity_type, names|
+        [ entity_type.to_s, names.to_h { |merged, name| [ merged.to_s, name.to_s.strip ] }.reject { |_, name| name.empty? } ]
       end
     end
 

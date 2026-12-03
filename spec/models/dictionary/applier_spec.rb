@@ -121,6 +121,12 @@ RSpec.describe Dictionary::Applier do
         .to eq(TestType.find_by(name: "Hemograma completo").uuid)
     end
 
+    it "keeps the name a merged code had in mLab" do
+      described_class.new.apply(payload)
+
+      expect(ExternalMapping.published.merged.find_by(external_code: "9").external_name).to eq("HGB")
+    end
+
     it "serves the codes on exactly as it received them" do
       described_class.new.apply(payload)
 
@@ -329,6 +335,13 @@ RSpec.describe Dictionary::Applier do
       described_class.new.apply([ holder.except(:external_codes).merge(revision: holder[:revision] + 1000) ])
 
       expect(ExternalMapping.published.where(entity_uuid: holder[:uuid]).count).to eq(holder[:external_codes].length)
+    end
+
+    # A national node that has not been upgraded sends the codes without names.
+    it "keeps the name of a code that arrives without one" do
+      described_class.new.apply([ later(holder, holder[:external_codes].map { |c| c.except(:name) }) ])
+
+      expect(ExternalMapping.published.merged.find_by(external_code: "9").external_name).to eq("HGB")
     end
 
     it "leaves a code registered for a single client where it is" do

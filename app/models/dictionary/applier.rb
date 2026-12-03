@@ -172,7 +172,8 @@ module Dictionary
     # moves a code from one entry to another, the two entries arrive in either
     # order, and whichever comes second must find the code where the first left
     # it. A feed that does not carry the list at all says nothing about codes,
-    # so what is held is left as it is.
+    # so what is held is left as it is; likewise a code that comes without a
+    # name keeps the name it had.
     def apply_external_codes(record, entity_type, entry)
       return unless entry.key?(:external_codes)
 
@@ -182,7 +183,9 @@ module Dictionary
         mapping = ExternalMapping.published.find_or_initialize_by(
           system: item[:system].to_s, entity_type: entity_type, external_code: item[:code].to_s
         )
-        mapping.update!(entity_uuid: record.uuid, merged: item[:merged] ? true : false)
+        attributes = { entity_uuid: record.uuid, merged: item[:merged] ? true : false }
+        attributes[:external_name] = item[:name].presence if item.key?(:name)
+        mapping.update!(attributes)
         mapping.id
       end
 

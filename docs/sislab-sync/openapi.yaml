@@ -2245,6 +2245,13 @@ components:
                   (*Specimen reject reason*), a lista de respostas do termo LOINC
                   93048-7: o LOINC não codifica os motivos um a um.
               code: { type: string }
+              name:
+                type: string
+                description: >
+                  Só em códigos `mlab`: o nome que a linha tinha no mLab, quando é
+                  conhecido. Num código fundido é o nome que a linha antiga tinha no mLab: é com
+                  ele que o laboratório confirma que a sua linha sob esse id é a que
+                  foi fundida nesta entrada. Ausente quando não é conhecido.
               merged:
                 type: boolean
                 description: >
