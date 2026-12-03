@@ -9,7 +9,7 @@ module DictionaryHelper
     value.to_s("F").delete_suffix(".0")
   end
 
-  # A client system's code as a person reads it: "Apolo 70", "id mLab 111",
+  # A client system's code as a person reads it: "Código rápido 70", "id mLab 111",
   # with a merged code marked as one.
   def external_code_label(system, code, merged: false)
     label = "#{t("dictionary.systems.#{system}", default: system)} #{code}"
