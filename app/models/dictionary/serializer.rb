@@ -111,9 +111,12 @@ module Dictionary
       end
     end
 
+    # Only published targets. A draft reaches no node, so a link to one would
+    # stay pending everywhere; the owner is republished when the target is
+    # activated, and the link travels then.
     def links
       Dictionary.links_for(@entity_type).to_h do |link|
-        codes = @record.public_send(link.name).map(&:national_code)
+        codes = @record.public_send(link.name).select(&:published?).map(&:national_code)
         [ link.name, codes.sort.map { |code| { national_code: code } } ]
       end
     end

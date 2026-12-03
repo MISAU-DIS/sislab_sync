@@ -228,6 +228,32 @@ RSpec.describe "Dicionário na interface", type: :request do
         expect(DictionaryStatusChange.where(entity_uuid: entry.uuid).last.actor).to eq("Ana Machava <ana@hcm.gov.mz>")
       end
 
+      it "avisa, no ecrã e ao activar, que as associações em rascunho ficam de fora" do
+        entry = create(:test_type, :draft)
+        entry.indicators << create(:indicator, :draft, name: "Glóbulos vermelhos")
+        entry.indicators << create(:indicator, name: "Hemoglobina")
+
+        get edit_dictionary_entry_path("test_types", entry.national_code)
+
+        expect(response.body).to include("Associações ainda em rascunho: Glóbulos vermelhos.")
+        expect(response.body).not_to include("rascunho: Glóbulos vermelhos, Hemoglobina")
+
+        post activate_dictionary_entry_path("test_types", entry.national_code)
+
+        expect(entry.reload).to be_active
+        expect(entry.indicators.find_by(name: "Glóbulos vermelhos")).to be_draft
+        expect(flash[:alert]).to include("fora da publicação: Glóbulos vermelhos.")
+      end
+
+      it "activa sem aviso quando tudo o que está associado já foi publicado" do
+        entry = create(:test_type, :draft)
+        entry.indicators << create(:indicator)
+
+        post activate_dictionary_entry_path("test_types", entry.national_code)
+
+        expect(flash[:alert]).to be_nil
+      end
+
       it "retira uma entrada em vez de a apagar, para os nós locais saberem que saiu" do
         entry = create(:test_type)
 

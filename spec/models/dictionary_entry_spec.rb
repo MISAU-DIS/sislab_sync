@@ -131,6 +131,66 @@ RSpec.describe DictionaryEntry do
     end
   end
 
+  describe "republishing what links to an entry" do
+    it "moves a published test when its draft indicator is activated" do
+      indicator = create(:indicator, :draft)
+      test_type = create(:test_type)
+      test_type.indicators << indicator
+      before_revision = test_type.reload.revision
+
+      indicator.activate!
+
+      expect(test_type.reload.revision).to be > before_revision
+      expect(test_type.revision).to be > indicator.reload.revision
+    end
+
+    it "moves the published panels when a test is activated or retired" do
+      test_type = create(:test_type, :draft)
+      panel = create(:test_panel)
+      panel.test_types << test_type
+
+      expect { test_type.activate! }.to(change { panel.reload.revision })
+      expect { test_type.retire! }.to(change { panel.reload.revision })
+    end
+
+    it "moves every kind of owner that links to it" do
+      specimen_type = create(:specimen_type, :draft)
+      organism = create(:organism, :draft)
+      test_type = create(:test_type)
+      test_type.specimen_types << specimen_type
+      test_type.organisms << organism
+
+      expect { specimen_type.activate! }.to(change { test_type.reload.revision })
+      expect { organism.activate! }.to(change { test_type.reload.revision })
+    end
+
+    it "leaves a draft owner alone, since it reaches no node either way" do
+      indicator = create(:indicator, :draft)
+      test_type = create(:test_type, :draft)
+      test_type.indicators << indicator
+
+      expect { indicator.activate! }.not_to(change { test_type.reload.revision })
+    end
+
+    it "leaves the owners alone for an edit that is not a change of status" do
+      indicator = create(:indicator)
+      test_type = create(:test_type)
+      test_type.indicators << indicator
+
+      expect { indicator.update!(name: "Outro nome") }.not_to(change { test_type.reload.revision })
+    end
+
+    it "leaves the owners alone while writing down the feed" do
+      indicator = create(:indicator, :draft)
+      test_type = create(:test_type)
+      test_type.indicators << indicator
+
+      expect do
+        BumpsOwnerRevision.suppress { indicator.activate! }
+      end.not_to(change { test_type.reload.revision })
+    end
+  end
+
   describe ".changed_since" do
     it "returns only what happened after the cursor" do
       first = create(:test_type)

@@ -61,6 +61,12 @@
       <%= render "form", entry: @entry, entity_type: @entity_type %>
     </div>
 
+    <% if @entry.draft? && (drafts = @entry.draft_links).any? %>
+      <div class="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="note">
+        <%= t("dictionary_entries.edit.drafts_left_out", names: drafts.map(&:name).sort.join(", ")) %>
+      </div>
+    <% end %>
+
     <div class="flex flex-wrap gap-3">
       <% if @entry.draft? %>
         <%= button_to t("dictionary.show.activate"), activate_dictionary_entry_path(@entity_type, @entry.national_code),
