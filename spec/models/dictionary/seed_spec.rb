@@ -72,8 +72,8 @@ RSpec.describe Dictionary::Seed do
       described_class.new(actor: "spec").call
 
       apolo = ExternalMapping.published.where(system: "apolo", entity_type: "test_types")
-      expect(apolo.count).to eq(39)
-      expect(apolo.distinct.count(:entity_uuid)).to eq(39)
+      expect(apolo.count).to eq(114)
+      expect(apolo.distinct.count(:entity_uuid)).to eq(114)
       expect(TestType.find_by(name: "Hepatite A").apolo_code).to eq("70")
       expect(TestType.find_by(name: "Hepatite A").national_code).to match(/\AMOZ-TT-\d{4}\z/)
     end
