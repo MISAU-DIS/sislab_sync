@@ -11393,7 +11393,8 @@
       "department_id": 2,
       "sex": "Both",
       "target_tat": "20 min",
-      "loinc_code": "11545-1"
+      "loinc_code": "11545-1",
+      "apolo_code": 86
     },
     {
       "id": 2,
@@ -11402,7 +11403,8 @@
       "department_id": 2,
       "sex": "Both",
       "target_tat": "6 h",
-      "loinc_code": "89371-9"
+      "loinc_code": "89371-9",
+      "apolo_code": 87
     },
     {
       "id": 3,
@@ -11411,7 +11413,8 @@
       "department_id": 2,
       "sex": "Both",
       "target_tat": "1 h",
-      "loinc_code": "664-3"
+      "loinc_code": "664-3",
+      "apolo_code": 81
     },
     {
       "id": 4,
@@ -11430,7 +11433,8 @@
       "department_id": 2,
       "sex": "Both",
       "target_tat": "1 h",
-      "loinc_code": "34556-1"
+      "loinc_code": "34556-1",
+      "apolo_code": 82
     },
     {
       "id": 6,
@@ -11439,7 +11443,8 @@
       "department_id": 2,
       "sex": "Both",
       "target_tat": "1 h",
-      "loinc_code": "638-7"
+      "loinc_code": "638-7",
+      "apolo_code": 102
     },
     {
       "id": 7,
@@ -11447,7 +11452,8 @@
       "short_name": "Diff",
       "department_id": 2,
       "sex": "Both",
-      "target_tat": "1 h"
+      "target_tat": "1 h",
+      "apolo_code": 85
     },
     {
       "id": 8,
@@ -11455,7 +11461,8 @@
       "short_name": "TB",
       "department_id": 2,
       "sex": "Both",
-      "target_tat": "30 min"
+      "target_tat": "30 min",
+      "apolo_code": 100
     },
     {
       "id": 9,
@@ -11463,7 +11470,8 @@
       "short_name": "WP",
       "department_id": 2,
       "sex": "Female",
-      "target_tat": "30 min"
+      "target_tat": "30 min",
+      "apolo_code": 88
     },
     {
       "id": 10,
@@ -11471,7 +11479,8 @@
       "short_name": "TB",
       "department_id": 2,
       "sex": "Both",
-      "target_tat": "5 h"
+      "target_tat": "5 h",
+      "apolo_code": 101
     },
     {
       "id": 11,
@@ -11479,7 +11488,8 @@
       "short_name": "UA",
       "department_id": 1,
       "sex": "Both",
-      "target_tat": "30 min"
+      "target_tat": "30 min",
+      "apolo_code": 105
     },
     {
       "id": 12,
@@ -11487,7 +11497,8 @@
       "short_name": "UA",
       "department_id": 1,
       "sex": "Both",
-      "target_tat": "30 min"
+      "target_tat": "30 min",
+      "apolo_code": 106
     },
     {
       "id": 13,
@@ -11496,7 +11507,8 @@
       "department_id": 1,
       "sex": "Both",
       "target_tat": "30 min",
-      "loinc_code": "24357-6"
+      "loinc_code": "24357-6",
+      "apolo_code": 107
     },
     {
       "id": 14,
@@ -11522,7 +11534,8 @@
       "short_name": "BF",
       "department_id": 1,
       "sex": "Both",
-      "target_tat": "1 h"
+      "target_tat": "1 h",
+      "apolo_code": 109
     },
     {
       "id": 17,
@@ -11531,7 +11544,8 @@
       "department_id": 1,
       "sex": "Male",
       "target_tat": "30 min",
-      "loinc_code": "54231-6"
+      "loinc_code": "54231-6",
+      "apolo_code": 104
     },
     {
       "id": 18,
@@ -11539,7 +11553,8 @@
       "short_name": "HVS",
       "department_id": 1,
       "sex": "Female",
-      "target_tat": "30 min"
+      "target_tat": "30 min",
+      "apolo_code": 103
     },
     {
       "id": 19,
@@ -11577,7 +11592,8 @@
       "department_id": 4,
       "sex": "Both",
       "target_tat": "30 min",
-      "loinc_code": "33910-1"
+      "loinc_code": "33910-1",
+      "apolo_code": 116
     },
     {
       "id": 23,
@@ -11586,7 +11602,8 @@
       "department_id": 2,
       "sex": "Both",
       "target_tat": "30 min",
-      "loinc_code": "31790-9"
+      "loinc_code": "31790-9",
+      "apolo_code": 99
     },
     {
       "id": 24,
@@ -11605,7 +11622,8 @@
       "department_id": 4,
       "sex": "Both",
       "target_tat": "30 min",
-      "loinc_code": "11039-5"
+      "loinc_code": "11039-5",
+      "apolo_code": 112
     },
     {
       "id": 26,
@@ -11614,7 +11632,8 @@
       "department_id": 4,
       "sex": "Both",
       "target_tat": "1 sem",
-      "loinc_code": "35276-5"
+      "loinc_code": "35276-5",
+      "apolo_code": 114
     },
     {
       "id": 27,
@@ -11623,7 +11642,8 @@
       "department_id": 4,
       "sex": "Both",
       "target_tat": "1 sem",
-      "loinc_code": "24116-6"
+      "loinc_code": "24116-6",
+      "apolo_code": 113
     },
     {
       "id": 28,
@@ -11642,7 +11662,8 @@
       "department_id": 5,
       "sex": "Both",
       "target_tat": "30 min",
-      "loinc_code": "882-1"
+      "loinc_code": "882-1",
+      "apolo_code": 11
     },
     {
       "id": 30,
@@ -11650,7 +11671,8 @@
       "short_name": "Xmatch",
       "department_id": 5,
       "sex": "Both",
-      "target_tat": "1 h"
+      "target_tat": "1 h",
+      "apolo_code": 2
     },
     {
       "id": 31,
@@ -11658,7 +11680,8 @@
       "short_name": "RTX",
       "department_id": 5,
       "sex": "Both",
-      "target_tat": "30 min"
+      "target_tat": "30 min",
+      "apolo_code": 4
     },
     {
       "id": 32,
@@ -11667,7 +11690,8 @@
       "department_id": 7,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "24325-3"
+      "loinc_code": "24325-3",
+      "apolo_code": 32
     },
     {
       "id": 33,
@@ -11676,7 +11700,8 @@
       "department_id": 7,
       "sex": "Both",
       "target_tat": "24 h",
-      "loinc_code": "24362-6"
+      "loinc_code": "24362-6",
+      "apolo_code": 29
     },
     {
       "id": 34,
@@ -11685,7 +11710,8 @@
       "department_id": 7,
       "sex": "Both",
       "target_tat": "24 h",
-      "loinc_code": "57698-3"
+      "loinc_code": "57698-3",
+      "apolo_code": 23
     },
     {
       "id": 35,
@@ -11704,7 +11730,8 @@
       "department_id": 7,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "24326-1"
+      "loinc_code": "24326-1",
+      "apolo_code": 20
     },
     {
       "id": 37,
@@ -11712,7 +11739,8 @@
       "short_name": "ENZ",
       "department_id": 7,
       "sex": "Both",
-      "target_tat": "30 min"
+      "target_tat": "30 min",
+      "apolo_code": 21
     },
     {
       "id": 38,
@@ -11751,7 +11779,8 @@
       "department_id": 3,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "6301-6"
+      "loinc_code": "6301-6",
+      "apolo_code": 39
     },
     {
       "id": 42,
@@ -11779,7 +11808,8 @@
       "short_name": "PT(ßHCG)",
       "department_id": 4,
       "sex": "Female",
-      "target_tat": "30 min"
+      "target_tat": "30 min",
+      "apolo_code": 115
     },
     {
       "id": 45,
@@ -11797,7 +11827,8 @@
       "department_id": 7,
       "sex": "Both",
       "target_tat": null,
-      "loinc_code": "72272-8"
+      "loinc_code": "72272-8",
+      "apolo_code": 28
     },
     {
       "id": 47,
@@ -11806,7 +11837,8 @@
       "department_id": 5,
       "sex": "Both",
       "target_tat": "4 h",
-      "loinc_code": "1007-4"
+      "loinc_code": "1007-4",
+      "apolo_code": 6
     },
     {
       "id": 48,
@@ -11864,7 +11896,8 @@
       "short_name": "ESBL",
       "department_id": 2,
       "sex": "Both",
-      "target_tat": null
+      "target_tat": null,
+      "apolo_code": 95
     },
     {
       "id": 54,
@@ -11873,7 +11906,8 @@
       "department_id": 3,
       "sex": "Both",
       "target_tat": "24 h",
-      "loinc_code": "63561-5"
+      "loinc_code": "63561-5",
+      "apolo_code": 50
     },
     {
       "id": 55,
@@ -11891,7 +11925,8 @@
       "short_name": "NP50",
       "department_id": 3,
       "sex": "Both",
-      "target_tat": "24 h"
+      "target_tat": "24 h",
+      "apolo_code": 44
     },
     {
       "id": 57,
@@ -11899,7 +11934,8 @@
       "short_name": "MIX8",
       "department_id": 3,
       "sex": "Both",
-      "target_tat": "24 h"
+      "target_tat": "24 h",
+      "apolo_code": 43
     },
     {
       "id": 58,
@@ -11907,7 +11943,8 @@
       "short_name": "MIX9",
       "department_id": 3,
       "sex": "Both",
-      "target_tat": "24 h"
+      "target_tat": "24 h",
+      "apolo_code": 42
     },
     {
       "id": 59,
@@ -11916,7 +11953,8 @@
       "department_id": 3,
       "sex": "Both",
       "target_tat": null,
-      "loinc_code": "3209-4"
+      "loinc_code": "3209-4",
+      "apolo_code": 36
     },
     {
       "id": 60,
@@ -11925,7 +11963,8 @@
       "department_id": 3,
       "sex": "Both",
       "target_tat": "24 h",
-      "loinc_code": "3187-2"
+      "loinc_code": "3187-2",
+      "apolo_code": 34
     },
     {
       "id": 61,
@@ -11934,7 +11973,8 @@
       "department_id": 3,
       "sex": "Both",
       "target_tat": "24 h",
-      "loinc_code": "3243-3"
+      "loinc_code": "3243-3",
+      "apolo_code": 52
     },
     {
       "id": 62,
@@ -11942,7 +11982,8 @@
       "short_name": "COAG",
       "department_id": 3,
       "sex": "Both",
-      "target_tat": "24 h"
+      "target_tat": "24 h",
+      "apolo_code": 37
     },
     {
       "id": 63,
@@ -11950,7 +11991,8 @@
       "short_name": "CFT",
       "department_id": 7,
       "sex": "Both",
-      "target_tat": null
+      "target_tat": null,
+      "apolo_code": 31
     },
     {
       "id": 64,
@@ -11958,7 +12000,8 @@
       "short_name": "MIN",
       "department_id": 7,
       "sex": "Both",
-      "target_tat": "24 h"
+      "target_tat": "24 h",
+      "apolo_code": 25
     },
     {
       "id": 65,
@@ -11966,7 +12009,8 @@
       "short_name": "BMK",
       "department_id": 7,
       "sex": "Both",
-      "target_tat": "24 h"
+      "target_tat": "24 h",
+      "apolo_code": 18
     },
     {
       "id": 66,
@@ -11975,7 +12019,8 @@
       "department_id": 7,
       "sex": "Both",
       "target_tat": null,
-      "loinc_code": "50190-8"
+      "loinc_code": "50190-8",
+      "apolo_code": 22
     },
     {
       "id": 67,
@@ -12004,7 +12049,8 @@
       "department_id": 7,
       "sex": "Both",
       "target_tat": null,
-      "loinc_code": "2888-6"
+      "loinc_code": "2888-6",
+      "apolo_code": 24
     },
     {
       "id": 70,
@@ -12012,7 +12058,8 @@
       "short_name": "vWf",
       "department_id": 3,
       "sex": "Both",
-      "target_tat": null
+      "target_tat": null,
+      "apolo_code": 38
     },
     {
       "id": 71,
@@ -12021,7 +12068,8 @@
       "department_id": 9,
       "sex": "Both",
       "target_tat": "24 h",
-      "loinc_code": "20447-9"
+      "loinc_code": "20447-9",
+      "apolo_code": 12
     },
     {
       "id": 85,
@@ -12030,7 +12078,8 @@
       "department_id": 2,
       "sex": "Both",
       "target_tat": null,
-      "loinc_code": "2880-3"
+      "loinc_code": "2880-3",
+      "apolo_code": 90
     },
     {
       "id": 87,
@@ -12039,7 +12088,8 @@
       "department_id": 7,
       "sex": "Both",
       "target_tat": null,
-      "loinc_code": "53764-7"
+      "loinc_code": "53764-7",
+      "apolo_code": 26
     },
     {
       "id": 88,
@@ -12048,7 +12098,8 @@
       "department_id": 10,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "3053-6"
+      "loinc_code": "3053-6",
+      "apolo_code": 79
     },
     {
       "id": 89,
@@ -12057,7 +12108,8 @@
       "department_id": 10,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "3051-0"
+      "loinc_code": "3051-0",
+      "apolo_code": 78
     },
     {
       "id": 90,
@@ -12066,7 +12118,8 @@
       "department_id": 10,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "3026-2"
+      "loinc_code": "3026-2",
+      "apolo_code": 76
     },
     {
       "id": 91,
@@ -12105,7 +12158,8 @@
       "department_id": 10,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "8099-4"
+      "loinc_code": "8099-4",
+      "apolo_code": 75
     },
     {
       "id": 95,
@@ -12134,7 +12188,8 @@
       "department_id": 10,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "24108-3"
+      "loinc_code": "24108-3",
+      "apolo_code": 57
     },
     {
       "id": 98,
@@ -12163,7 +12218,8 @@
       "department_id": 10,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "10886-0"
+      "loinc_code": "10886-0",
+      "apolo_code": 56
     },
     {
       "id": 101,
@@ -12192,7 +12248,8 @@
       "department_id": 10,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "15067-2"
+      "loinc_code": "15067-2",
+      "apolo_code": 73
     },
     {
       "id": 104,
@@ -12211,7 +12268,8 @@
       "department_id": 10,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "2243-4"
+      "loinc_code": "2243-4",
+      "apolo_code": 63
     },
     {
       "id": 106,
@@ -12240,7 +12298,8 @@
       "department_id": 10,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "2243-4"
+      "loinc_code": "2243-4",
+      "apolo_code": 61
     },
     {
       "id": 109,
@@ -12259,7 +12318,8 @@
       "department_id": 10,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "13967-5"
+      "loinc_code": "13967-5",
+      "apolo_code": 66
     },
     {
       "id": 111,
@@ -12278,7 +12338,8 @@
       "department_id": 10,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "16935-9"
+      "loinc_code": "16935-9",
+      "apolo_code": 67
     },
     {
       "id": 113,
@@ -12287,7 +12348,8 @@
       "department_id": 10,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "22327-1"
+      "loinc_code": "22327-1",
+      "apolo_code": 68
     },
     {
       "id": 114,
@@ -12296,7 +12358,8 @@
       "department_id": 10,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "51459-6"
+      "loinc_code": "51459-6",
+      "apolo_code": 72
     },
     {
       "id": 136,
@@ -12305,7 +12368,8 @@
       "department_id": 4,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "94558-4"
+      "loinc_code": "94558-4",
+      "apolo_code": 110
     },
     {
       "id": 137,
@@ -12314,7 +12378,8 @@
       "department_id": 9,
       "sex": "Both",
       "target_tat": null,
-      "loinc_code": "94500-6"
+      "loinc_code": "94500-6",
+      "apolo_code": 16
     },
     {
       "id": 138,
@@ -12323,7 +12388,8 @@
       "department_id": 4,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "89365-1"
+      "loinc_code": "89365-1",
+      "apolo_code": 111
     },
     {
       "id": 139,
@@ -12332,7 +12398,8 @@
       "department_id": 11,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "30341-2"
+      "loinc_code": "30341-2",
+      "apolo_code": 80
     },
     {
       "id": 140,
@@ -12340,7 +12407,8 @@
       "short_name": "TDR Cólera",
       "department_id": 2,
       "sex": "Both",
-      "target_tat": "1 h"
+      "target_tat": "1 h",
+      "apolo_code": 93
     },
     {
       "id": 141,
@@ -12349,7 +12417,8 @@
       "department_id": 2,
       "sex": "Both",
       "target_tat": "48 h",
-      "loinc_code": "13317-3"
+      "loinc_code": "13317-3",
+      "apolo_code": 96
     },
     {
       "id": 142,
@@ -12357,7 +12426,8 @@
       "short_name": "TDR Febre Tifóide",
       "department_id": 2,
       "sex": "Both",
-      "target_tat": null
+      "target_tat": null,
+      "apolo_code": 97
     },
     {
       "id": 253,
@@ -12365,7 +12435,8 @@
       "short_name": "Bioquímica",
       "department_id": 7,
       "sex": "Both",
-      "target_tat": "2 h"
+      "target_tat": "2 h",
+      "apolo_code": 19
     },
     {
       "id": 254,
@@ -12384,7 +12455,8 @@
       "department_id": 3,
       "sex": "Both",
       "target_tat": "2 h",
-      "loinc_code": "34529-8"
+      "loinc_code": "34529-8",
+      "apolo_code": 117
     },
     {
       "id": 256,
@@ -12393,7 +12465,8 @@
       "department_id": 2,
       "sex": "Both",
       "target_tat": "30 min",
-      "loinc_code": "95127-7"
+      "loinc_code": "95127-7",
+      "apolo_code": 118
     },
     {
       "id": 257,
@@ -12401,7 +12474,8 @@
       "short_name": "FIL",
       "department_id": 1,
       "sex": "Both",
-      "target_tat": "2 h"
+      "target_tat": "2 h",
+      "apolo_code": 119
     },
     {
       "id": 258,
@@ -12420,7 +12494,8 @@
       "department_id": 9,
       "sex": "Both",
       "target_tat": "24 h",
-      "loinc_code": "44871-2"
+      "loinc_code": "44871-2",
+      "apolo_code": 120
     }
   ],
   "test_type_indicator_links": [
