@@ -347,4 +347,41 @@ RSpec.describe Dictionary::CatalogueImporter do
       expect(code_of(renamed)).to eq("RR")
     end
   end
+
+  describe "the Apolo codes of the tests" do
+    def test_type(name) = TestType.find_by(name: name)
+
+    it "keeps each one as a published external code, beside the national code" do
+      import
+
+      expect(test_type("Hemograma completo").apolo_code).to eq("1")
+      expect(test_type("Hemograma completo").national_code).to match(/\AMOZ-TT-\d{4}\z/)
+      expect(test_type("Cultura de sangue").apolo_code).to be_nil
+      expect(Dictionary::Serializer.call("test_types", test_type("Urina II"))[:external_codes])
+        .to include({ system: "apolo", code: "400", merged: false })
+    end
+
+    it "moves the test when its code changes, and not when it does not" do
+      import
+      Dictionary::Promotion.new(actor: "spec").call
+      cursor = Dictionary.cursor
+
+      import
+      expect(Dictionary.cursor).to eq(cursor)
+
+      import(source.change(:test_types, 2, apolo_code: 401))
+      expect(Dictionary.changes_since(cursor).map { |(_, record)| record.name }).to eq([ "Urina II" ])
+      expect(test_type("Urina II").apolo_code).to eq("401")
+    end
+
+    it "leaves a code given by hand to a test the catalogue has none for" do
+      import
+      culture = test_type("Cultura de sangue")
+      culture.update!(apolo_code: "247")
+
+      import
+
+      expect(culture.reload.apolo_code).to eq("247")
+    end
+  end
 end

@@ -117,6 +117,8 @@ RSpec.describe Dictionary::Applier do
       expect(ExternalMapping.resolve(system: "mlab", entity_type: "indicators", external_code: "1"))
         .to eq(hemoglobin.uuid)
       expect(ExternalMapping.published.merged.find_by(external_code: "9").entity_uuid).to eq(hemoglobin.uuid)
+      expect(ExternalMapping.resolve(system: "apolo", entity_type: "test_types", external_code: "1"))
+        .to eq(TestType.find_by(name: "Hemograma completo").uuid)
     end
 
     it "serves the codes on exactly as it received them" do

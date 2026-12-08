@@ -2235,9 +2235,12 @@ components:
             properties:
               system:
                 type: string
-                enum: [mlab, emr, iblis, hl7_0490]
+                enum: [mlab, emr, iblis, hl7_0490, apolo]
                 description: >
                   Sistema a que o código pertence. `mlab` é o id da linha no mLab.
+                  `apolo` é o código numérico que o Apolo do Hospital Central de
+                  Maputo dá a um teste (em `test_types`), guardado no mLab como
+                  `local_id`; fica ao lado do código nacional e não o substitui.
                   `hl7_0490` é o código do motivo de rejeição na tabela HL7 0490
                   (*Specimen reject reason*), a lista de respostas do termo LOINC
                   93048-7: o LOINC não codifica os motivos um a um.

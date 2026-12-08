@@ -35,11 +35,16 @@ class DictionaryController < ApplicationController
 
     @status = params[:status].presence_in(DictionaryEntry::STATUSES)
     @term = params[:q].to_s.strip
+    @search = Dictionary::SearchMatch.new(@model, @term)
 
-    @entries = scope.offset((page - 1) * PER_PAGE).limit(PER_PAGE).to_a
+    @entries = scope.includes(:external_mappings).offset((page - 1) * PER_PAGE).limit(PER_PAGE).to_a
     @total = scope.count
     @page = page
     @pages = [ (@total / PER_PAGE.to_f).ceil, 1 ].max
+
+    # Which code found each entry. One number can be the Apolo code of one test
+    # and the mLab id of another, and the list has to say which is which.
+    @reasons = @search.reasons_for(@entries)
 
     # How many links each listed entry carries, so a test with no indicators or
     # a panel with no tests is visible in the list rather than only once opened.
@@ -66,11 +71,7 @@ class DictionaryController < ApplicationController
   def scope
     relation = @model.order(:name)
     relation = relation.where(status: @status) if @status
-    return relation if @term.blank?
-
-    like = "#{ActiveRecord::Base.sanitize_sql_like(@term)}%"
-    relation.where("name LIKE :like OR national_code = :exact OR moh_code = :exact OR loinc_code = :exact",
-                   like: like, exact: @term.upcase)
+    @search.apply(relation)
   end
 
   def page
