@@ -361,9 +361,9 @@ depende de uma unidade, de um espécime ou de um método que a entrada não fixa
 nacional (secção 6.6).
 
 Os exames que o Apolo do Hospital Central de Maputo conhece levam também o código numérico do Apolo
-(`external_codes`, sistema `apolo`; no mLab, `test_types.local_id`): 39 exames no catálogo. O código
-Apolo fica ao lado do código nacional, que continua a ser a chave dos pedidos, das associações e do
-contrato. Um nó nacional carregado antes de o catálogo trazer estes códigos recebe-os com
+(`external_codes`, sistema `apolo`; no mLab, `test_types.local_id`): os 114 exames do catálogo, com
+os códigos que os laboratórios já usavam nas pesquisas. O código Apolo fica ao lado do código
+nacional, que continua a ser a chave dos pedidos, das associações e do contrato. Um nó nacional carregado antes de o catálogo trazer estes códigos recebe-os com
 `dictionary:apolo_codes`, que por omissão só mostra o que faria e com `APPLY=1` grava: acrescenta o
 código a cada exame que ainda não o tem, dá-lhe uma revisão nova para os nós locais o receberem no pull
 seguinte, e deixa de fora (e reporta) um exame que já tenha outro código Apolo ou um código que já seja
