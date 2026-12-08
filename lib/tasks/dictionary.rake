@@ -8,6 +8,7 @@
 #   ACTOR="Kelven" SKIP_BLOCKED=1 bin/rails dictionary:promote
 #   bin/rails dictionary:status
 #   bin/rails dictionary:apolo_codes            # what it would add; APPLY=1 to add it
+#   bin/rails dictionary:merged_names           # what it would fill in; APPLY=1 to fill it in
 
 namespace :dictionary do
   task national_only: :environment do
@@ -48,6 +49,18 @@ namespace :dictionary do
     puts(codes.apply? ? "Apolo codes written:" : "Apolo codes (dry run, nothing written; APPLY=1 to write):")
     puts codes.summary
     puts "\nRevision now #{Dictionary.cursor}" if codes.apply? && codes.count(:added).positive?
+  end
+
+  desc "Give the merged mLab ids of a node already seeded the names they had in mLab (dry run; APPLY=1 to write)"
+  task merged_names: :national_only do
+    names = Dictionary::MergedNames.new(
+      source: Dictionary::Catalogue.load(ENV.fetch("CATALOGUE", Dictionary::Catalogue::DEFAULT_PATH)),
+      apply: ENV["APPLY"].present?
+    ).call
+
+    puts(names.apply? ? "Merged id names written:" : "Merged id names (dry run, nothing written; APPLY=1 to write):")
+    puts names.summary
+    puts "\nRevision now #{Dictionary.cursor}" if names.apply? && names.count(:added).positive?
   end
 
   desc "Write the dictionary quality report to tmp/dictionary_quality.csv"

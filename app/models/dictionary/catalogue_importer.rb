@@ -11,7 +11,8 @@ module Dictionary
   #
   # An id the catalogue merged into another row is kept as a mapping too, marked
   # `merged`: it translates to the entry of the row that replaced it, and is
-  # never taken for an entry's identity.
+  # never taken for an entry's identity. It keeps the name the id had in mLab,
+  # where the catalogue gives one.
   #
   # Everything arrives as a draft. Nothing reaches a local node until somebody
   # promotes it — see Dictionary::Promotion.
@@ -362,9 +363,11 @@ module Dictionary
     # gains or loses one has to move for the laboratories to hear of it.
     def import_merged_ids
       merged_ids = @source.merged_ids
+      merged_names = @source.merged_names
 
       Dictionary::ENTITIES.each_key do |entity_type|
         pairs = merged_ids.fetch(entity_type, {})
+        names = merged_names.fetch(entity_type, {})
 
         pairs.each do |merged_code, kept_code|
           uuid = @uuid_of[[ entity_type, kept_code ]]
@@ -375,20 +378,26 @@ module Dictionary
             next
           end
 
-          merge_mapping(entity_type, merged_code, uuid)
+          merge_mapping(entity_type, merged_code, uuid, names[merged_code])
         end
 
         forget_merged_ids(entity_type, pairs.keys)
       end
     end
 
-    def merge_mapping(entity_type, merged_code, uuid)
+    # A catalogue that gives no name for the id says nothing about it, so a
+    # name already held is kept.
+    def merge_mapping(entity_type, merged_code, uuid, name)
       mapping = mappings(entity_type).find_or_initialize_by(external_code: merged_code)
-      return if mapping.persisted? && mapping.merged? && mapping.entity_uuid == uuid
+
+      if mapping.persisted? && mapping.merged? && mapping.entity_uuid == uuid
+        rename_merged_mapping(entity_type, mapping, name)
+        return
+      end
 
       previous = mapping.entity_uuid if mapping.persisted?
       had_entry_of_its_own = mapping.persisted? && !mapping.merged?
-      mapping.update!(entity_uuid: uuid, merged: true)
+      mapping.update!(entity_uuid: uuid, merged: true, external_name: name || mapping.external_name)
 
       if had_entry_of_its_own
         retire_merged_entry(entity_type, previous, into: uuid)
@@ -398,6 +407,15 @@ module Dictionary
 
       republish(entity_type, uuid)
       @links["ids fundidos"] += 1
+    end
+
+    # The name travels with the code, inside the entry it translates to.
+    def rename_merged_mapping(entity_type, mapping, name)
+      return if name.nil? || mapping.external_name == name
+
+      mapping.update!(external_name: name)
+      republish(entity_type, mapping.entity_uuid)
+      @links["ids fundidos (nome)"] += 1
     end
 
     # The entry an earlier catalogue created for a row this one merged into

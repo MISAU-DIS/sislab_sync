@@ -272,6 +272,39 @@ RSpec.describe Dictionary::CatalogueImporter do
       expect(hemoglobin.reload.name).to eq("Hemoglobina")
     end
 
+    it "keeps the name a merged id had in mLab" do
+      import
+
+      expect(mapped("9").external_name).to eq("HGB")
+    end
+
+    it "names a merged id a catalogue without names left unnamed, and moves its entry" do
+      import(source.replace(:merged_names, {}))
+      Dictionary::Promotion.new(actor: "spec").call
+      cursor = Dictionary.cursor
+
+      import
+
+      expect(mapped("9").external_name).to eq("HGB")
+      expect(Dictionary.changes_since(cursor).map { |(_, record)| record.uuid }).to eq([ mapped("1").entity_uuid ])
+    end
+
+    it "keeps the name of a merged id when the catalogue gives none" do
+      import
+
+      import(source.replace(:merged_names, {}))
+
+      expect(mapped("9").external_name).to eq("HGB")
+    end
+
+    it "keeps the name of an id when a newer catalogue merges its row into another" do
+      import
+
+      import(source.without(:indicators, 2).replace(:merged_ids, { indicators: { "9": 1, "2": 1 } }))
+
+      expect(mapped("2").external_name).to eq("Leucócitos")
+    end
+
     it "forgets a merged id the catalogue no longer lists" do
       import
 

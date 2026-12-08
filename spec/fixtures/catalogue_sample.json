@@ -4,6 +4,9 @@
     "indicators": { "9": 1 },
     "rejection_reasons": { "9": 1 }
   },
+  "merged_names": {
+    "indicators": { "9": "HGB" }
+  },
   "rejection_reasons": [
     { "id": 1, "name": "Amostra hemolisada", "hl7_code": "RH" },
     { "id": 2, "name": "Amostra coagulada" },
