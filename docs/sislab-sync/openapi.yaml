@@ -586,7 +586,7 @@ paths:
                           name: { type: string }
                           kind:
                             type: string
-                            enum: [emr, sislab, node, ui]
+                            enum: [emr, sislab, node, machines, ui]
                           facility_code:
                             type: [string, "null"]
                             description: Código da unidade sanitária vinculada ao cliente.
@@ -2190,7 +2190,7 @@ components:
         de mais de um teste.
       required:
         [entity, revision, uuid, national_code, status, name, short_name,
-         description, loinc_code, moh_code, deleted_at]
+         description, loinc_code, moh_code, deleted_at, external_codes]
       additionalProperties: false
       properties:
         entity: { $ref: "#/components/schemas/DictionaryEntity" }
@@ -2220,6 +2220,35 @@ components:
             as edições recentes do LOINC já emitem códigos acima de 100000.
         moh_code: { type: [string, "null"] }
         deleted_at: { type: [string, "null"], format: date-time }
+        external_codes:
+          type: array
+          description: >
+            O que os sistemas clientes chamam a esta entrada. É por aqui que um
+            sistema de laboratório ainda indexado pelos seus próprios ids, ou uma
+            estação de analisadores mapeada para eles, encontra a entrada nacional
+            de cada linha sua. Só traz os códigos registados para o sistema como um
+            todo; o código privado de um cliente fica no nó que o guarda.
+          items:
+            type: object
+            required: [system, code, merged]
+            additionalProperties: false
+            properties:
+              system:
+                type: string
+                enum: [mlab, emr, iblis, hl7_0490]
+                description: >
+                  Sistema a que o código pertence. `mlab` é o id da linha no mLab.
+                  `hl7_0490` é o código do motivo de rejeição na tabela HL7 0490
+                  (*Specimen reject reason*), a lista de respostas do termo LOINC
+                  93048-7: o LOINC não codifica os motivos um a um.
+              code: { type: string }
+              merged:
+                type: boolean
+                description: >
+                  Verdadeiro quando o código já não tem entrada própria: o catálogo
+                  guarda essa medição uma só vez, nesta entrada, e um resultado
+                  registado sob o código antigo pertence-lhe. Um código só é
+                  fundido noutro quando a unidade é a mesma.
         unit:
           type: [string, "null"]
           description: >

@@ -26,7 +26,7 @@ RSpec.describe Dictionary::Catalogue do
     end
 
     it "identifies each row once" do
-      %i[departments specimen_types drugs organisms indicators test_types test_panels].each do |entity|
+      %i[departments specimen_types drugs organisms indicators test_types test_panels rejection_reasons].each do |entity|
         expect(ids(entity)).to eq(ids(entity).uniq), "#{entity} carries the same id twice"
       end
     end
@@ -44,6 +44,20 @@ RSpec.describe Dictionary::Catalogue do
           dangling = catalogue.public_send(link_table).map { |row| row[column] } - ids(entity)
           expect(dangling).to be_empty, "#{link_table}.#{column} points at #{entity} that are not here: #{dangling}"
         end
+      end
+    end
+
+    # A merged id translates to the entry of another row. One that pointed at a
+    # row the catalogue does not carry would translate to nothing, and one that
+    # was also a row would name two entries at once.
+    it "merges ids only into rows it carries, and never an id that still has a row" do
+      expect(catalogue.merged_ids).not_to be_empty
+
+      catalogue.merged_ids.each do |entity, pairs|
+        rows = ids(entity).map(&:to_s)
+
+        expect(pairs.values - rows).to be_empty, "#{entity} merges into rows that are not here"
+        expect(pairs.keys & rows).to be_empty, "#{entity} merges ids that still have a row"
       end
     end
 

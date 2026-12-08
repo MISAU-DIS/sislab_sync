@@ -35,6 +35,11 @@ module DictionaryEntry
     # would hand the SISLAB revisions the national node never issued.
     attr_accessor :replicated_revision
 
+    # What client systems call this entry, as the feed publishes it. Keyed on
+    # the uuid alone: a uuid names one entry across every entity type.
+    has_many :external_mappings, -> { published.order(:system, :merged, :external_code) },
+             primary_key: :uuid, foreign_key: :entity_uuid, inverse_of: false
+
     validates :name, presence: true
     validates :status, inclusion: { in: STATUSES }
     validate :publication_is_not_withdrawn
@@ -66,7 +71,7 @@ module DictionaryEntry
     # that ship links or ranges inline, so serialising a batch of 500 is a
     # handful of queries rather than a few thousand.
     def delta_includes
-      []
+      [ :external_mappings ]
     end
   end
 

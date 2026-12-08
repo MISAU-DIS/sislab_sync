@@ -26,6 +26,6 @@ class TestType < ApplicationRecord
   validates :performed_on_sex, inclusion: { in: SEXES }
 
   def self.delta_includes
-    [ :department, :specimen_types, :indicators, :organisms ]
+    super + [ :department, :specimen_types, :indicators, :organisms ]
   end
 end

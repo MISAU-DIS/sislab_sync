@@ -28,8 +28,6 @@ namespace :dictionary do
 
     puts "\nImported:"
     puts seed.importer.summary
-    puts format("  %-16s %4d criados  %4d já existiam", "rejection_reasons",
-                seed.reasons_created, Dictionary::Seed::REJECTION_REASONS.length - seed.reasons_created)
 
     print_skipped(seed.importer)
 

@@ -226,6 +226,7 @@ pt:
       emr: EMR
       sislab: SISLAB
       node: Nó
+      machines: SISLAB Máquinas
       ui: Interface
     states:
       active: Activo

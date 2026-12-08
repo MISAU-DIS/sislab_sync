@@ -120,7 +120,7 @@ RSpec.describe Dictionary::CatalogueImporter do
 
       expect(result.entities.values.sum { |counts| counts[:created] }).to eq(0)
       expect(result.entities.values.sum { |counts| counts[:updated] }).to eq(0)
-      expect(Dictionary.models.sum(&:count)).to eq(18)
+      expect(Dictionary.models.sum(&:count)).to eq(21)
     end
 
     # The cursor is what every local node walks. An import that moved it without
@@ -206,6 +206,145 @@ RSpec.describe Dictionary::CatalogueImporter do
       import(source.without(:test_types, 2))
 
       expect(TestType.find_by(name: "Urina II").revision).to eq(revision)
+    end
+  end
+
+  describe "ids the catalogue merged into another row" do
+    def mapped(code)
+      ExternalMapping.published.find_by(system: "mlab", entity_type: "indicators", external_code: code)
+    end
+
+    def entry(code)
+      Indicator.find_by(uuid: mapped(code).entity_uuid)
+    end
+
+    it "translates a merged id to the entry of the row that replaced it" do
+      import
+
+      expect(mapped("9")).to be_merged
+      expect(mapped("9").entity_uuid).to eq(mapped("1").entity_uuid)
+    end
+
+    it "does not count a merged id as a row the catalogue has dropped" do
+      import
+      Dictionary::Promotion.new(actor: "spec").call
+
+      expect { import }.not_to(change { entry("1").status })
+    end
+
+    it "moves the entry that gains an id, so the feed carries it" do
+      import
+      Dictionary::Promotion.new(actor: "spec").call
+      cursor = Dictionary.cursor
+
+      import(source.replace(:merged_ids, { indicators: { "9": 1, "8": 2 }, rejection_reasons: { "9": 1 } }))
+
+      expect(Dictionary.changes_since(cursor).map { |(_, record)| record.uuid }).to eq([ mapped("2").entity_uuid ])
+    end
+
+    it "retires the entry of a row a newer catalogue merges into another" do
+      import
+      Dictionary::Promotion.new(actor: "spec").call
+      leucocytes = entry("2")
+
+      import(source.without(:indicators, 2).replace(:merged_ids, { indicators: { "9": 1, "2": 1 } }))
+
+      expect(leucocytes.reload).to be_retired
+      expect(mapped("2")).to be_merged
+      expect(mapped("2").entity_uuid).to eq(mapped("1").entity_uuid)
+      expect(DictionaryStatusChange.where(entity_uuid: leucocytes.uuid).last.reason)
+        .to eq("fundido em #{entry('1').national_code}")
+    end
+
+    # The row is back, so the id names a measurement of its own again. Reading
+    # the merged mapping as its identity would rename the entry it had been
+    # merged into.
+    it "gives a row that returns under a merged id an entry of its own" do
+      import
+      hemoglobin = entry("1")
+
+      import(source.replace(:merged_ids, {})
+                   .replace(:indicators, source.indicators + [ { id: 9, name: "Hemoglobina (g/L)", unit: "g/L",
+                                                                 value_type: "Numeric" } ]))
+
+      expect(mapped("9")).not_to be_merged
+      expect(entry("9").name).to eq("Hemoglobina (g/L)")
+      expect(hemoglobin.reload.name).to eq("Hemoglobina")
+    end
+
+    it "forgets a merged id the catalogue no longer lists" do
+      import
+
+      import(source.replace(:merged_ids, {}))
+
+      expect(mapped("9")).to be_nil
+    end
+
+    it "skips an id merged into a row the catalogue does not have" do
+      result = import(source.replace(:merged_ids, { indicators: { "9": 77 } }))
+
+      expect(mapped("9")).to be_nil
+      expect(result.skipped).to include(
+        { entity_type: "indicators", external_code: "9", reason: "fundido em 77, que não existe" }
+      )
+    end
+  end
+
+  describe "the reasons a sample is refused" do
+    def reason(name) = RejectionReason.find_by(name: name)
+
+    def code_of(record)
+      ExternalMapping.published.find_by(system: "hl7_0490", entity_uuid: record.uuid)&.external_code
+    end
+
+    it "loads them with the laboratory system's id, like any other entry" do
+      import
+
+      expect(ExternalMapping.resolve(system: "mlab", entity_type: "rejection_reasons", external_code: "2"))
+        .to eq(reason("Amostra coagulada").uuid)
+      expect(ExternalMapping.resolve(system: "mlab", entity_type: "rejection_reasons", external_code: "9"))
+        .to eq(reason("Amostra hemolisada").uuid)
+    end
+
+    # LOINC names the question and leaves the answers to HL7's table 0490.
+    it "carries the HL7 reject-reason code of a reason that has one" do
+      import
+
+      expect(code_of(reason("Amostra hemolisada"))).to eq("RH")
+      expect(code_of(reason("Amostra coagulada"))).to be_nil
+    end
+
+    it "publishes the code with the entry" do
+      import
+
+      expect(Dictionary::Serializer.call("rejection_reasons", reason("Amostra hemolisada"))[:external_codes])
+        .to include({ system: "hl7_0490", code: "RH", merged: false })
+    end
+
+    it "moves the entry when its code changes, and not when it does not" do
+      import
+      Dictionary::Promotion.new(actor: "spec").call
+      cursor = Dictionary.cursor
+
+      import
+      expect(Dictionary.cursor).to eq(cursor)
+
+      import(source.change(:rejection_reasons, 2, hl7_code: "RC"))
+      expect(Dictionary.changes_since(cursor).map { |(_, record)| record.name }).to eq([ "Amostra coagulada" ])
+    end
+
+    # A node seeded by an earlier release holds reasons no catalogue key points
+    # at. Loading this catalogue must find them, not stand a second set beside.
+    it "takes over a reason that was there before, by its name or the one it used to have" do
+      same = create(:rejection_reason, name: "Amostra hemolisada")
+      renamed = create(:rejection_reason, name: "Cadeia de frio quebrada")
+
+      import
+
+      expect(RejectionReason.count).to eq(3)
+      expect(same.reload.name).to eq("Amostra hemolisada")
+      expect(renamed.reload.name).to eq("Transporte ou conservação inadequados")
+      expect(code_of(renamed)).to eq("RR")
     end
   end
 end

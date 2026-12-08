@@ -15,10 +15,12 @@ RSpec.describe Dictionary::Seed do
       expect(Dictionary.models.sum { |model| model.drafts.count }).to eq(0)
     end
 
-    it "adds the starting set of rejection reasons" do
+    it "publishes the reasons a sample is refused, which the catalogue carries like everything else" do
       seed
 
-      expect(RejectionReason.active.pluck(:name)).to match_array(described_class::REJECTION_REASONS)
+      expect(RejectionReason.active.pluck(:name)).to contain_exactly(
+        "Amostra hemolisada", "Amostra coagulada", "Transporte ou conservação inadequados"
+      )
     end
 
     it "records who published each entry, the way any other promotion does" do
@@ -49,7 +51,7 @@ RSpec.describe Dictionary::Seed do
       expect(TestType.count).to eq(3)
       expect(TestType.order(:id).pluck(:revision)).to eq(revisions)
       expect(result.promotion.summary).to eq("  nada para promover")
-      expect(result.reasons_created).to eq(0)
+      expect(RejectionReason.count).to eq(3)
     end
   end
 

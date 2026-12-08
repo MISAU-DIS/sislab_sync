@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_30_090200) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_14_090000) do
   create_table "api_clients", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
@@ -116,6 +116,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_30_090200) do
     t.string "external_name"
     t.string "system", limit: 32, null: false
     t.datetime "updated_at", null: false
+    t.boolean "merged", default: false, null: false
     t.index ["api_client_id"], name: "index_external_mappings_on_api_client_id"
     t.index ["entity_uuid"], name: "index_external_mappings_on_entity_uuid"
     t.index ["system", "api_client_id", "entity_type", "external_code"], name: "idx_external_mappings_lookup", unique: true, length: { external_code: 100 }

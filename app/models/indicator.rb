@@ -17,6 +17,6 @@ class Indicator < ApplicationRecord
   validates :value_type, inclusion: { in: VALUE_TYPES }
 
   def self.delta_includes
-    [ :indicator_ranges ]
+    super + [ :indicator_ranges ]
   end
 end
