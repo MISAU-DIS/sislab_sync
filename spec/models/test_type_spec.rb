@@ -67,7 +67,7 @@ RSpec.describe TestType do
       other = create(:test_type)
 
       expect(other.update(apolo_code: "70")).to be(false)
-      expect(other.errors[:apolo_code]).to eq([ "já é o código Apolo de #{holder.national_code} — Hepatite A" ])
+      expect(other.errors[:apolo_code]).to eq([ "já é o código rápido de #{holder.national_code} — Hepatite A" ])
     end
 
     it "may be the same number as another test's mLab id" do

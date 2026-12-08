@@ -359,13 +359,13 @@ pt:
       national_code: Código nacional
       name: Nome
       loinc: LOINC
-      apolo: Apolo
+      apolo: Código rápido
       revision: Revisão
-    # How a code reads beside the system it belongs to: "Apolo 70",
+    # How a code reads beside the system it belongs to: "Código rápido 70",
     # "id mLab 111".
     systems:
       mlab: id mLab
-      apolo: Apolo
+      apolo: Código rápido
       emr: EMR
       iblis: iBLIS
       hl7_0490: HL7 0490
@@ -387,7 +387,7 @@ pt:
       target_tat: Tempo de resposta previsto
       performed_on_sex: Executado em
       department_id: Secção
-      apolo_code: Código Apolo
+      apolo_code: Código rápido
     hints:
       loinc_code: >-
         O código LOINC internacional. Sem ele este item não significa nada fora
@@ -395,8 +395,8 @@ pt:
       moh_code: Código interno do MISAU, se existir. Não substitui o LOINC.
       short_name: O que aparece num boletim estreito ou numa etiqueta.
       apolo_code: >-
-        O número que o Apolo do Hospital Central de Maputo dá a este teste, se
-        tiver um. Publicado ao lado do código nacional, que não substitui.
+        Número curto que se escreve na pesquisa do laboratório para encontrar
+        este teste. Não pode repetir o de outro teste.
     associations:
       none: Nada associado ainda.
       add: Associar
@@ -504,7 +504,7 @@ pt:
       loinc_coverage: Cobertura LOINC
       loinc_hint: "%{covered} de %{total} entradas activas"
       search: Procurar
-      search_placeholder: Nome, código nacional, MISAU, LOINC, Apolo ou id mLab
+      search_placeholder: Nome, código nacional, MISAU, LOINC, código rápido ou id mLab
       matched_by: Encontrado por
       matched_name: nome
       any_status: Qualquer estado
@@ -644,11 +644,11 @@ pt:
         password: Palavra-passe
         role: Perfil
       test_type:
-        apolo_code: Código Apolo
+        apolo_code: Código rápido
     errors:
       models:
         test_type:
           attributes:
             apolo_code:
               not_a_positive_integer: tem de ser um número inteiro positivo
-              taken_by: "já é o código Apolo de %{code} — %{name}"
+              taken_by: "já é o código rápido de %{code} — %{name}"

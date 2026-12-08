@@ -35,7 +35,7 @@ RSpec.describe "Dicionário na interface", type: :request do
         row&.css("[data-match-reasons] span")&.map { |badge| badge.text.strip }
       end
 
-      it "encontra o teste pelo código Apolo e diz que foi por ele" do
+      it "encontra o teste pelo código rápido e diz que foi por ele" do
         create(:test_type, name: "Hepatite A", apolo_code: "70")
         create(:test_type, name: "Glicemia")
 
@@ -43,7 +43,7 @@ RSpec.describe "Dicionário na interface", type: :request do
 
         expect(response.body).to include("Hepatite A")
         expect(response.body).not_to include("Glicemia")
-        expect(reasons_of("Hepatite A")).to eq([ "Apolo 70" ])
+        expect(reasons_of("Hepatite A")).to eq([ "Código rápido 70" ])
       end
 
       # O mesmo número pode ser o código Apolo de um teste e o id mLab de outro.
@@ -56,7 +56,7 @@ RSpec.describe "Dicionário na interface", type: :request do
 
         get dictionary_entity_path("test_types"), params: { q: "111" }
 
-        expect(reasons_of("Hepatite A")).to eq([ "Apolo 111" ])
+        expect(reasons_of("Hepatite A")).to eq([ "Código rápido 111" ])
         expect(reasons_of("Carga viral")).to eq([ "id mLab 111" ])
       end
 
@@ -79,13 +79,13 @@ RSpec.describe "Dicionário na interface", type: :request do
       end
     end
 
-    it "mostra o código Apolo de cada teste na lista" do
+    it "mostra o código rápido de cada teste na lista" do
       create(:test_type, name: "Hepatite A", apolo_code: "70")
       create(:test_type, name: "Glicemia")
 
       get dictionary_entity_path("test_types")
 
-      expect(response.body).to include("Apolo")
+      expect(response.body).to include("Código rápido")
       expect(response.body).to include(">70</span>")
       expect(response.body).to include("sem código")
     end
@@ -189,17 +189,17 @@ RSpec.describe "Dicionário na interface", type: :request do
         expect(entry.revision).to be > before_revision
       end
 
-      it "mostra o código Apolo no ecrã do teste" do
+      it "mostra o código rápido no ecrã do teste" do
         entry = create(:test_type, apolo_code: "70")
 
         get edit_dictionary_entry_path("test_types", entry.national_code)
 
-        expect(response.body).to include("Código Apolo")
+        expect(response.body).to include("Código rápido")
         expect(response.body).to include('name="entry[apolo_code]"')
-        expect(response.body).to include("Apolo 70")
+        expect(response.body).to include("Código rápido 70")
       end
 
-      it "recusa um código Apolo que já é de outro teste" do
+      it "recusa um código rápido que já é de outro teste" do
         holder = create(:test_type, name: "Hepatite A", apolo_code: "70")
         entry = create(:test_type, name: "Glicemia")
 
@@ -207,7 +207,7 @@ RSpec.describe "Dicionário na interface", type: :request do
               params: { entry: { name: "Glicemia", apolo_code: "70" } }
 
         expect(response).to have_http_status(:unprocessable_content)
-        expect(response.body).to include("já é o código Apolo de #{holder.national_code}")
+        expect(response.body).to include("já é o código rápido de #{holder.national_code}")
         expect(entry.reload.apolo_code).to be_nil
       end
 
