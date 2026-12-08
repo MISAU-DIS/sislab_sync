@@ -29,6 +29,67 @@ RSpec.describe "Dicionário na interface", type: :request do
       expect(response.body).not_to include(other.national_code)
     end
 
+    describe "por um código de outro sistema" do
+      def reasons_of(name)
+        row = Nokogiri::HTML(response.body).css("tbody tr").find { |tr| tr.text.include?(name) }
+        row&.css("[data-match-reasons] span")&.map { |badge| badge.text.strip }
+      end
+
+      it "encontra o teste pelo código rápido e diz que foi por ele" do
+        create(:test_type, name: "Hepatite A", apolo_code: "70")
+        create(:test_type, name: "Glicemia")
+
+        get dictionary_entity_path("test_types"), params: { q: "70" }
+
+        expect(response.body).to include("Hepatite A")
+        expect(response.body).not_to include("Glicemia")
+        expect(reasons_of("Hepatite A")).to eq([ "Código rápido 70" ])
+      end
+
+      # O mesmo número pode ser o código Apolo de um teste e o id mLab de outro.
+      # Aparecem os dois, cada um com a origem do número.
+      it "mostra todos os testes que o número nomeia, cada um com a sua origem" do
+        create(:test_type, name: "Hepatite A", apolo_code: "111")
+        by_mlab = create(:test_type, name: "Carga viral")
+        create(:external_mapping, system: "mlab", entity_type: "test_types", external_code: "111",
+                                  entity_uuid: by_mlab.uuid)
+
+        get dictionary_entity_path("test_types"), params: { q: "111" }
+
+        expect(reasons_of("Hepatite A")).to eq([ "Código rápido 111" ])
+        expect(reasons_of("Carga viral")).to eq([ "id mLab 111" ])
+      end
+
+      it "diz quando foi pelo código nacional" do
+        wanted = create(:test_type, name: "Hemoglobina")
+
+        get dictionary_entity_path("test_types"), params: { q: wanted.national_code.downcase }
+
+        expect(reasons_of("Hemoglobina")).to eq([ wanted.national_code ])
+      end
+
+      it "não procura por um código que só um cliente conhece" do
+        client = create(:api_client)
+        create(:external_mapping, system: "emr", entity_type: "test_types", external_code: "999",
+                                  entity_uuid: create(:test_type, name: "Privado").uuid, api_client: client)
+
+        get dictionary_entity_path("test_types"), params: { q: "999" }
+
+        expect(response.body).not_to include("Privado")
+      end
+    end
+
+    it "mostra o código rápido de cada teste na lista" do
+      create(:test_type, name: "Hepatite A", apolo_code: "70")
+      create(:test_type, name: "Glicemia")
+
+      get dictionary_entity_path("test_types")
+
+      expect(response.body).to include("Código rápido")
+      expect(response.body).to include(">70</span>")
+      expect(response.body).to include("sem código")
+    end
+
     it "diz que cobertura LOINC existe, que é a razão de este ecrã existir" do
       create(:test_type, loinc_code: "718-7")
       create(:test_type, loinc_code: nil)
@@ -116,6 +177,46 @@ RSpec.describe "Dicionário na interface", type: :request do
         expect(entry.revision).to be > before_revision
       end
 
+      it "dá um código Apolo a um teste que já existe, e republica-o" do
+        entry = create(:test_type, name: "Hepatite A")
+        before_revision = entry.revision
+
+        patch dictionary_entry_path("test_types", entry.national_code),
+              params: { entry: { name: "Hepatite A", apolo_code: "70" } }
+
+        expect(response).to redirect_to(dictionary_entity_path("test_types"))
+        expect(entry.reload.apolo_code).to eq("70")
+        expect(entry.revision).to be > before_revision
+      end
+
+      it "mostra o código rápido no ecrã do teste" do
+        entry = create(:test_type, apolo_code: "70")
+
+        get edit_dictionary_entry_path("test_types", entry.national_code)
+
+        expect(response.body).to include("Código rápido")
+        expect(response.body).to include('name="entry[apolo_code]"')
+        expect(response.body).to include("Código rápido 70")
+      end
+
+      it "recusa um código rápido que já é de outro teste" do
+        holder = create(:test_type, name: "Hepatite A", apolo_code: "70")
+        entry = create(:test_type, name: "Glicemia")
+
+        patch dictionary_entry_path("test_types", entry.national_code),
+              params: { entry: { name: "Glicemia", apolo_code: "70" } }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("já é o código rápido de #{holder.national_code}")
+        expect(entry.reload.apolo_code).to be_nil
+      end
+
+      it "cria um teste já com o código Apolo" do
+        post dictionary_entries_path("test_types"), params: { entry: { name: "Hepatite A", apolo_code: "70" } }
+
+        expect(TestType.find_by(name: "Hepatite A").apolo_code).to eq("70")
+      end
+
       it "activa um rascunho e assina quem o fez" do
         user = create(:user, :admin, name: "Ana Machava", email: "ana@hcm.gov.mz")
         sign_in(user)
@@ -125,6 +226,32 @@ RSpec.describe "Dicionário na interface", type: :request do
 
         expect(entry.reload).to be_active
         expect(DictionaryStatusChange.where(entity_uuid: entry.uuid).last.actor).to eq("Ana Machava <ana@hcm.gov.mz>")
+      end
+
+      it "avisa, no ecrã e ao activar, que as associações em rascunho ficam de fora" do
+        entry = create(:test_type, :draft)
+        entry.indicators << create(:indicator, :draft, name: "Glóbulos vermelhos")
+        entry.indicators << create(:indicator, name: "Hemoglobina")
+
+        get edit_dictionary_entry_path("test_types", entry.national_code)
+
+        expect(response.body).to include("Associações ainda em rascunho: Glóbulos vermelhos.")
+        expect(response.body).not_to include("rascunho: Glóbulos vermelhos, Hemoglobina")
+
+        post activate_dictionary_entry_path("test_types", entry.national_code)
+
+        expect(entry.reload).to be_active
+        expect(entry.indicators.find_by(name: "Glóbulos vermelhos")).to be_draft
+        expect(flash[:alert]).to include("fora da publicação: Glóbulos vermelhos.")
+      end
+
+      it "activa sem aviso quando tudo o que está associado já foi publicado" do
+        entry = create(:test_type, :draft)
+        entry.indicators << create(:indicator)
+
+        post activate_dictionary_entry_path("test_types", entry.national_code)
+
+        expect(flash[:alert]).to be_nil
       end
 
       it "retira uma entrada em vez de a apagar, para os nós locais saberem que saiu" do

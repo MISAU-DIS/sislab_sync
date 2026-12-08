@@ -11,6 +11,7 @@ RSpec.describe Dictionary::Applier do
       OrganismDrug, IndicatorRange ].each(&:delete_all)
     # Reverse order: a test type points at a section, so the sections have to go last.
     Dictionary.models.reverse.each(&:delete_all)
+    ExternalMapping.delete_all
     DictionaryStatusChange.delete_all
   end
 
@@ -19,7 +20,7 @@ RSpec.describe Dictionary::Applier do
   end
 
   def build_dictionary!
-    Dictionary::MlabImporter.new(source: MlabFixtureSource.load).call
+    Dictionary::CatalogueImporter.new(source: CatalogueFixture.load).call
     Dictionary::Promotion.new(actor: "spec").call
   end
 
@@ -98,6 +99,41 @@ RSpec.describe Dictionary::Applier do
       expect(TestType.find_by(name: "Hemograma completo").revision).to eq(expected[:test_type][:revision])
     end
 
+    # Writing a link or a range moves its owner on the national node. Here the
+    # owner already carries the national revision, and a counter that moved for
+    # each link would show this node ahead of a feed it had only just read.
+    it "issues no revisions of its own for the links and ranges it writes" do
+      described_class.new.apply(payload)
+
+      expect(Dictionary.cursor).to eq(payload.pluck(:revision).max)
+      expect(Dictionary.highest_revision).to eq(payload.pluck(:revision).max)
+    end
+
+    it "keeps what the client systems call each entry" do
+      described_class.new.apply(payload)
+
+      hemoglobin = Indicator.find_by(uuid: payload.find { |e| e[:external_codes].any? { |c| c[:merged] } }[:uuid])
+
+      expect(ExternalMapping.resolve(system: "mlab", entity_type: "indicators", external_code: "1"))
+        .to eq(hemoglobin.uuid)
+      expect(ExternalMapping.published.merged.find_by(external_code: "9").entity_uuid).to eq(hemoglobin.uuid)
+      expect(ExternalMapping.resolve(system: "apolo", entity_type: "test_types", external_code: "1"))
+        .to eq(TestType.find_by(name: "Hemograma completo").uuid)
+    end
+
+    it "keeps the name a merged code had in mLab" do
+      described_class.new.apply(payload)
+
+      expect(ExternalMapping.published.merged.find_by(external_code: "9").external_name).to eq("HGB")
+    end
+
+    it "serves the codes on exactly as it received them" do
+      described_class.new.apply(payload)
+
+      expect(feed[:entries].to_h { |e| [ e[:uuid], e[:external_codes] ] })
+        .to eq(payload.to_h { |e| [ e[:uuid], e[:external_codes] ] })
+    end
+
     it "applies again without changing anything" do
       described_class.new.apply(payload)
       before = Dictionary.models.to_h { |model| [ model.entity_type, model.maximum(:revision) ] }
@@ -136,6 +172,34 @@ RSpec.describe Dictionary::Applier do
       expect(TestType.find_by(name: "Hemograma completo").indicators.map(&:name))
         .to contain_exactly("Hemoglobina", "Leucócitos")
       expect(DictionaryLinkDeferral.count).to eq(0)
+    end
+
+    # A test type whose links changed is published before the new indicators it
+    # points at are promoted, so both routinely sit in one batch, owner first.
+    it "forms the link when the target turns up further down the same batch" do
+      test_types, others = payload.partition { |entry| entry[:entity] == "test_types" }
+
+      described_class.new.apply(test_types + others)
+
+      expect(TestType.find_by(name: "Hemograma completo").indicators.map(&:name))
+        .to contain_exactly("Hemoglobina", "Leucócitos")
+      expect(DictionaryLinkDeferral.count).to eq(0)
+    end
+
+    it "forms a link left waiting, without needing a batch to apply" do
+      applier = described_class.new
+      applier.apply(payload.select { |entry| entry[:entity] == "test_types" })
+
+      # The targets reach the table some other way than through a batch: what
+      # an interrupted sync leaves behind.
+      DictionaryLinkDeferral.where(link_name: "indicators").pluck(:target_code).uniq.each do |code|
+        create(:indicator, national_code: code)
+      end
+
+      applier.resolve_pending
+
+      expect(DictionaryLinkDeferral.where(link_name: "indicators")).to be_empty
+      expect(TestType.find_by(name: "Hemograma completo").indicators.count).to eq(2)
     end
 
     it "does not let resolving a deferral change the replicated revision" do
@@ -217,6 +281,83 @@ RSpec.describe Dictionary::Applier do
       described_class.new.apply([ entry.merge(revision: entry[:revision] + 1000) ])
 
       expect(Indicator.find_by(uuid: entry[:uuid]).indicator_ranges.ids).to eq(ids)
+    end
+  end
+
+  describe "the codes of the client systems" do
+    let!(:payload) do
+      build_dictionary!
+      entries = feed[:entries]
+      wipe_dictionary!
+      described_class.new.apply(entries)
+      entries
+    end
+
+    let(:indicators) { payload.select { |e| e[:entity] == "indicators" } }
+    let(:holder) { indicators.find { |e| e[:external_codes].any? { |c| c[:code] == "9" } } }
+    let(:other) { indicators.find { |e| e[:uuid] != holder[:uuid] } }
+
+    def later(entry, codes)
+      entry.merge(external_codes: codes, revision: entry[:revision] + 1000)
+    end
+
+    def moved
+      taken = later(holder, holder[:external_codes].reject { |c| c[:code] == "9" })
+      given = later(other, other[:external_codes] + [ { system: "mlab", code: "9", merged: true } ])
+      [ taken, given ]
+    end
+
+    # The catalogue moved a code from one entry to another, and the two entries
+    # reach a node in whichever order their revisions fall.
+    it "follows a code to another entry when the entry losing it arrives first" do
+      described_class.new.apply(moved)
+
+      expect(ExternalMapping.published.where(entity_type: "indicators", external_code: "9").pluck(:entity_uuid))
+        .to eq([ other[:uuid] ])
+    end
+
+    it "follows a code to another entry when the entry gaining it arrives first" do
+      described_class.new.apply(moved.reverse)
+
+      expect(ExternalMapping.published.where(entity_type: "indicators", external_code: "9").pluck(:entity_uuid))
+        .to eq([ other[:uuid] ])
+    end
+
+    it "drops a code the entry no longer carries" do
+      described_class.new.apply([ later(holder, []) ])
+
+      expect(ExternalMapping.published.where(entity_uuid: holder[:uuid])).to be_empty
+    end
+
+    # A national node that has not been upgraded sends no list at all, which is
+    # not the same as sending an empty one.
+    it "leaves the codes alone when the feed does not carry them" do
+      described_class.new.apply([ holder.except(:external_codes).merge(revision: holder[:revision] + 1000) ])
+
+      expect(ExternalMapping.published.where(entity_uuid: holder[:uuid]).count).to eq(holder[:external_codes].length)
+    end
+
+    # A national node that has not been upgraded sends the codes without names.
+    it "keeps the name of a code that arrives without one" do
+      described_class.new.apply([ later(holder, holder[:external_codes].map { |c| c.except(:name) }) ])
+
+      expect(ExternalMapping.published.merged.find_by(external_code: "9").external_name).to eq("HGB")
+    end
+
+    it "leaves a code registered for a single client where it is" do
+      client = create(:api_client)
+      ExternalMapping.create!(system: "emr", api_client: client, entity_type: "indicators",
+                              entity_uuid: holder[:uuid], external_code: "HB")
+
+      described_class.new.apply([ later(holder, []) ])
+
+      expect(ExternalMapping.where(api_client: client).count).to eq(1)
+    end
+
+    it "ignores a system it has never heard of rather than refusing the batch" do
+      described_class.new.apply([ later(holder, [ { system: "outro", code: "1", merged: false } ]) ])
+
+      expect(ExternalMapping.published.where(entity_uuid: holder[:uuid])).to be_empty
     end
   end
 end

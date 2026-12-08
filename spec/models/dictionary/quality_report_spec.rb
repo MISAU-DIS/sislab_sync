@@ -3,10 +3,10 @@
 require "rails_helper"
 
 RSpec.describe Dictionary::QualityReport do
-  # The fixture carries the same defects the real mLab database has, so the
+  # The fixture carries the defects a catalogue can have, so the
   # report is checked against them rather than against invented data.
   context "with the sample dictionary imported" do
-    before { Dictionary::MlabImporter.new(source: MlabFixtureSource.load).call }
+    before { Dictionary::CatalogueImporter.new(source: CatalogueFixture.load).call }
 
     let(:report) { described_class.new }
 
@@ -57,6 +57,13 @@ RSpec.describe Dictionary::QualityReport do
 
     it "reports nothing about the entries that are complete" do
       expect(report.rows.map(&:name)).not_to include("Hemograma completo")
+    end
+
+    # Retiring a test that could not be used is the fix, not another defect.
+    it "says nothing more about an entry once it has been retired" do
+      TestType.find_by(name: "Urina II").retire!(actor: "spec")
+
+      expect(issues("test_type_without_indicators")).to be_empty
     end
 
     it "counts the issues by kind, worst first" do

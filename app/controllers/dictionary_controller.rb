@@ -14,7 +14,7 @@ class DictionaryController < ApplicationController
       { active: model.active.count, draft: model.drafts.count, retired: model.retired.count }
     end
 
-    @cursor = Dictionary.cursor
+    @cursor = SislabSync.national? ? Dictionary.cursor : Dictionary.highest_revision
     @local_cursor = SyncCursor.for(SyncCursor::DICTIONARY) if SislabSync.local?
 
     # The whole-dictionary figure, so the gap is visible on the way in rather
@@ -35,11 +35,23 @@ class DictionaryController < ApplicationController
 
     @status = params[:status].presence_in(DictionaryEntry::STATUSES)
     @term = params[:q].to_s.strip
+    @search = Dictionary::SearchMatch.new(@model, @term)
 
-    @entries = scope.offset((page - 1) * PER_PAGE).limit(PER_PAGE).to_a
+    @entries = scope.includes(:external_mappings).offset((page - 1) * PER_PAGE).limit(PER_PAGE).to_a
     @total = scope.count
     @page = page
     @pages = [ (@total / PER_PAGE.to_f).ceil, 1 ].max
+
+    # Which code found each entry. One number can be the Apolo code of one test
+    # and the mLab id of another, and the list has to say which is which.
+    @reasons = @search.reasons_for(@entries)
+
+    # How many links each listed entry carries, so a test with no indicators or
+    # a panel with no tests is visible in the list rather than only once opened.
+    ids = @entries.map(&:id)
+    @link_counts = Dictionary::Associations.for(@entity_type).map do |association|
+      [ association, association.counts_for(ids) ]
+    end
 
     # How much of this entity type has a LOINC code. Stated because it is the
     # gap S11 exists to close, and a percentage is what makes it a task rather
@@ -59,11 +71,7 @@ class DictionaryController < ApplicationController
   def scope
     relation = @model.order(:name)
     relation = relation.where(status: @status) if @status
-    return relation if @term.blank?
-
-    like = "#{ActiveRecord::Base.sanitize_sql_like(@term)}%"
-    relation.where("name LIKE :like OR national_code = :exact OR moh_code = :exact OR loinc_code = :exact",
-                   like: like, exact: @term.upcase)
+    @search.apply(relation)
   end
 
   def page

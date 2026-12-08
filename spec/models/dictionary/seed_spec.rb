@@ -4,7 +4,7 @@ require "rails_helper"
 
 RSpec.describe Dictionary::Seed do
   def seed(**options)
-    described_class.new(source: MlabFixtureSource.load, actor: "spec", **options).call
+    described_class.new(source: CatalogueFixture.load, actor: "spec", **options).call
   end
 
   describe "standing a national node up" do
@@ -15,10 +15,12 @@ RSpec.describe Dictionary::Seed do
       expect(Dictionary.models.sum { |model| model.drafts.count }).to eq(0)
     end
 
-    it "adds the rejection reasons mLab keeps no table of" do
+    it "publishes the reasons a sample is refused, which the catalogue carries like everything else" do
       seed
 
-      expect(RejectionReason.active.pluck(:name)).to match_array(described_class::REJECTION_REASONS)
+      expect(RejectionReason.active.pluck(:name)).to contain_exactly(
+        "Amostra hemolisada", "Amostra coagulada", "Transporte ou conservação inadequados"
+      )
     end
 
     it "records who published each entry, the way any other promotion does" do
@@ -49,19 +51,31 @@ RSpec.describe Dictionary::Seed do
       expect(TestType.count).to eq(3)
       expect(TestType.order(:id).pluck(:revision)).to eq(revisions)
       expect(result.promotion.summary).to eq("  nada para promover")
-      expect(result.reasons_created).to eq(0)
+      expect(RejectionReason.count).to eq(3)
     end
   end
 
   describe "the catalogue shipped with the release" do
-    it "stands a node up with the whole of mLab published" do
+    it "stands a node up with the whole of it published" do
       result = described_class.new(actor: "spec").call
-      catalogue = Dictionary::SnapshotSource.load
+      catalogue = Dictionary::Catalogue.load
 
       expect(TestType.active.count).to eq(catalogue.test_types.length)
       expect(TestPanel.active.count).to eq(catalogue.test_panels.length)
       expect(Dictionary.models.sum { |model| model.drafts.count }).to eq(0)
       expect(result.published).to eq(Dictionary.models.sum { |model| model.active.count })
+    end
+
+    # Every test of the HCM requisition form with a one-to-one match in the
+    # catalogue. "Tempo de Sangramento" is on the form and not in the catalogue.
+    it "gives the tests Apolo knows their Apolo code, beside the national code" do
+      described_class.new(actor: "spec").call
+
+      apolo = ExternalMapping.published.where(system: "apolo", entity_type: "test_types")
+      expect(apolo.count).to eq(114)
+      expect(apolo.distinct.count(:entity_uuid)).to eq(114)
+      expect(TestType.find_by(name: "Hepatite A").apolo_code).to eq("70")
+      expect(TestType.find_by(name: "Hepatite A").national_code).to match(/\AMOZ-TT-\d{4}\z/)
     end
   end
 end

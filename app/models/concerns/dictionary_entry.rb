@@ -35,6 +35,11 @@ module DictionaryEntry
     # would hand the SISLAB revisions the national node never issued.
     attr_accessor :replicated_revision
 
+    # What client systems call this entry, as the feed publishes it. Keyed on
+    # the uuid alone: a uuid names one entry across every entity type.
+    has_many :external_mappings, -> { published.order(:system, :merged, :external_code) },
+             primary_key: :uuid, foreign_key: :entity_uuid, inverse_of: false
+
     validates :name, presence: true
     validates :status, inclusion: { in: STATUSES }
     validate :publication_is_not_withdrawn
@@ -44,6 +49,7 @@ module DictionaryEntry
     before_save :assign_revision
     before_save :stamp_retirement
     after_save :record_status_change, if: :status_worth_recording?
+    after_save :republish_referring_owners, if: :status_change_to_republish?
 
     scope :published, -> { where(status: PUBLISHED_STATUSES) }
     scope :drafts, -> { where(status: DRAFT) }
@@ -66,7 +72,7 @@ module DictionaryEntry
     # that ship links or ranges inline, so serialising a batch of 500 is a
     # handful of queries rather than a few thousand.
     def delta_includes
-      []
+      [ :external_mappings ]
     end
   end
 
@@ -103,6 +109,25 @@ module DictionaryEntry
   def touch_revision!
     self.class.transaction do
       update_column(:revision, Sequence.next_revision!)
+    end
+  end
+
+  # What this entry links to that is still a draft. The feed leaves those out,
+  # so publishing this entry now ships it without them until each is activated.
+  def draft_links
+    Dictionary.links_for(self.class.entity_type).flat_map do |link|
+      public_send(link.name).select(&:draft?)
+    end
+  end
+
+  # The published entries that link to this one: tests carrying it as an
+  # indicator, specimen type or organism, panels carrying it as a test.
+  def referring_owners
+    Dictionary::LINKS.flat_map do |owner_entity, links|
+      links.select { |link| link.target_entity == self.class.entity_type }.flat_map do |link|
+        owner_ids = link.join_model.where(link.target_key => id).select(link.owner_key)
+        Dictionary.model_for!(owner_entity).published.where(id: owner_ids).to_a
+      end
     end
   end
 
@@ -144,6 +169,21 @@ module DictionaryEntry
     self.status_actor = actor
     self.status_reason = reason
     update!(status: status)
+  end
+
+  # The feed ships a link only when its target is published, so an owner that
+  # went out before its target did carries the link only once it moves again.
+  # Retiring moves the owners too: a node that reads the owner learns the
+  # target's state with it. A node writing down the feed leaves this alone:
+  # the owners arrive with the revision the national node already gave them.
+  def status_change_to_republish?
+    return false if previously_new_record? || !saved_change_to_status?
+
+    replicated_revision.blank? && !BumpsOwnerRevision.suppressed?
+  end
+
+  def republish_referring_owners
+    referring_owners.each(&:touch_revision!)
   end
 
   # Creation counts. A new entry's status usually equals the column default, so

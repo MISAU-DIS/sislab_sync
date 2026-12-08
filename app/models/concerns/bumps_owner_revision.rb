@@ -14,6 +14,22 @@ module BumpsOwnerRevision
     after_destroy :bump_owner_revisions
   end
 
+  # A node writing down what the national node sent must not issue revisions of
+  # its own for it: the entry already carries the number the capital gave it,
+  # and a counter that ran ahead of the feed would describe changes that never
+  # happened.
+  def self.suppress
+    previous = ActiveSupport::IsolatedExecutionState[:bumps_owner_revision_suppressed]
+    ActiveSupport::IsolatedExecutionState[:bumps_owner_revision_suppressed] = true
+    yield
+  ensure
+    ActiveSupport::IsolatedExecutionState[:bumps_owner_revision_suppressed] = previous
+  end
+
+  def self.suppressed?
+    ActiveSupport::IsolatedExecutionState[:bumps_owner_revision_suppressed] == true
+  end
+
   class_methods do
     def bumps_revision_of(*names)
       self.revision_owners = names
@@ -23,6 +39,8 @@ module BumpsOwnerRevision
   private
 
   def bump_owner_revisions
+    return if BumpsOwnerRevision.suppressed?
+
     revision_owners.each do |name|
       owner = public_send(name)
       # Nothing to tell anyone about when the owner is going away too.

@@ -58,7 +58,13 @@
             <tr>
               <th class="px-5 py-2.5"><%= t("dictionary.columns.national_code") %></th>
               <th class="px-5 py-2.5"><%= t("dictionary.columns.name") %></th>
+              <% if @link_counts.any? %>
+                <th class="px-5 py-2.5"><%= t(".links") %></th>
+              <% end %>
               <th class="px-5 py-2.5"><%= t("dictionary.columns.loinc") %></th>
+              <% if @entity_type == "test_types" %>
+                <th class="px-5 py-2.5"><%= t("dictionary.columns.apolo") %></th>
+              <% end %>
               <th class="px-5 py-2.5"><%= t("dictionary.columns.revision") %></th>
               <th class="px-5 py-2.5"><%= t("orders.columns.status") %></th>
               <% if SislabSync.national? && current_user.admin? %>
@@ -71,11 +77,35 @@
               <tr class="hover:bg-slate-50">
                 <td class="px-5 py-2.5 font-mono text-xs text-slate-700"><%= entry.national_code %></td>
                 <td class="px-5 py-2.5">
-                  <span class="text-slate-900"><%= entry.name %></span>
+                  <% if SislabSync.national? && current_user.admin? %>
+                    <%= link_to entry.name, edit_dictionary_entry_path(@entity_type, entry.national_code),
+                          class: "text-slate-900 hover:underline" %>
+                  <% else %>
+                    <span class="text-slate-900"><%= entry.name %></span>
+                  <% end %>
                   <% if entry.short_name.present? && entry.short_name != entry.name %>
                     <span class="block text-xs text-slate-500"><%= entry.short_name %></span>
                   <% end %>
+                  <% if (reasons = @reasons[entry.id]).present? %>
+                    <span class="mt-1 flex flex-wrap items-center gap-1 text-xs text-slate-500" data-match-reasons>
+                      <%= t(".matched_by") %>:
+                      <% reasons.each do |reason| %>
+                        <%= badge search_reason_label(reason), tone: reason.kind == "name" ? :neutral : :working %>
+                      <% end %>
+                    </span>
+                  <% end %>
                 </td>
+                <% if @link_counts.any? %>
+                  <td class="px-5 py-2.5">
+                    <div class="flex flex-wrap gap-1">
+                      <% @link_counts.each do |association, counts| %>
+                        <% count = counts.fetch(entry.id, 0) %>
+                        <%= badge "#{t("dictionary.associations.#{@entity_type}.#{association.name}.title")} #{count}",
+                              tone: count.zero? && association.expected? ? :waiting : :neutral %>
+                      <% end %>
+                    </div>
+                  </td>
+                <% end %>
                 <td class="px-5 py-2.5">
                   <% if entry.loinc_code.present? %>
                     <span class="font-mono text-xs text-slate-700"><%= entry.loinc_code %></span>
@@ -83,6 +113,15 @@
                     <span class="text-xs text-slate-400"><%= t("dictionary.no_loinc") %></span>
                   <% end %>
                 </td>
+                <% if @entity_type == "test_types" %>
+                  <td class="px-5 py-2.5">
+                    <% if (apolo = apolo_code_of(entry)) %>
+                      <span class="font-mono text-xs text-slate-700"><%= apolo %></span>
+                    <% else %>
+                      <span class="text-xs text-slate-400"><%= t("dictionary.no_apolo") %></span>
+                    <% end %>
+                  </td>
+                <% end %>
                 <td class="px-5 py-2.5 tabular text-xs text-slate-500"><%= entry.revision %></td>
                 <td class="px-5 py-2.5"><%= status_badge entry.status, scope: "dictionary.statuses" %></td>
                 <% if SislabSync.national? && current_user.admin? %>

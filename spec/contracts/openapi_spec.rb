@@ -119,6 +119,12 @@ RSpec.describe ApiContract do
       expect(enum_for("SyncEventType")).to match_array(OutboxEvent::TYPES)
     end
 
+    it "lists every system whose codes a dictionary entry publishes" do
+      system = document.dig("components", "schemas", "DictionaryEntry", "properties", "external_codes",
+                            "items", "properties", "system", "enum")
+      expect(system).to match_array(ExternalMapping::SYSTEMS)
+    end
+
     it "lists every state a referral can be in" do
       states = document.dig("components", "schemas", "Referral", "properties", "state", "enum")
 

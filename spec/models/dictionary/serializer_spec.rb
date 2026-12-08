@@ -49,6 +49,19 @@ RSpec.describe Dictionary::Serializer do
       expect(codes).to eq(codes.sort)
     end
 
+    # A draft reaches no node, so a link to one would stay pending everywhere.
+    # The test is republished when the indicator is activated.
+    it "links only to what is published" do
+      draft = create(:indicator, :draft)
+      retired = create(:indicator, :retired)
+      test_type.indicators << draft
+      test_type.indicators << retired
+
+      codes = described_class.call("test_types", test_type.reload)[:indicators].pluck(:national_code)
+
+      expect(codes).to contain_exactly(indicator.national_code, retired.national_code)
+    end
+
     it "omits a section it does not have" do
       test_type.update!(department: nil)
 
@@ -78,6 +91,50 @@ RSpec.describe Dictionary::Serializer do
 
       expect(range[:range_lower]).to eq("12.5")
       expect(range[:range_upper]).to eq("16.25")
+    end
+  end
+
+  describe "what the client systems call an entry" do
+    let(:indicator) { create(:indicator) }
+
+    def map(code, **attributes)
+      ExternalMapping.create!({ system: "mlab", entity_type: "indicators", entity_uuid: indicator.uuid,
+                                external_code: code }.merge(attributes))
+    end
+
+    it "lists the entry's own code and the ones merged into it" do
+      map("524", merged: true)
+      map("205")
+
+      expect(described_class.call("indicators", indicator.reload)[:external_codes]).to eq(
+        [ { system: "mlab", code: "205", merged: false }, { system: "mlab", code: "524", merged: true } ]
+      )
+    end
+
+    # A merged id has no row of its own whose name a laboratory could check its
+    # row against, so the name the id had in mLab travels with the code.
+    it "carries the name an mLab code has, and nothing where it has none" do
+      map("524", merged: true, external_name: "PT")
+      map("205", external_name: " ")
+
+      expect(described_class.call("indicators", indicator.reload)[:external_codes]).to eq(
+        [ { system: "mlab", code: "205", merged: false }, { system: "mlab", code: "524", merged: true, name: "PT" } ]
+      )
+    end
+
+    it "leaves out the name held beside another system's code" do
+      map("70", system: "apolo", external_name: "Hemograma")
+
+      expect(described_class.call("indicators", indicator.reload)[:external_codes])
+        .to eq([ { system: "apolo", code: "70", merged: false } ])
+    end
+
+    # One client's private code is that client's business, and the feed goes to
+    # every laboratory in the country.
+    it "leaves out a code registered for a single client" do
+      map("HB", system: "emr", api_client: create(:api_client))
+
+      expect(described_class.call("indicators", indicator.reload)[:external_codes]).to eq([])
     end
   end
 

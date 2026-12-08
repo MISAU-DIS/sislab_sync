@@ -27,6 +27,16 @@ RSpec.describe ApiKey do
       expect { issue_key(scopes: %w[orders:read orders:destroy]) }
         .to raise_error(ActiveRecord::RecordInvalid, /orders:destroy/)
     end
+
+    # One key is copied onto every analyser station in the country, so it must
+    # open nothing that matters when it leaks.
+    it "holds a key for the analyser stations to reading the dictionary" do
+      stations = create(:api_client, kind: "machines", facility_code: nil)
+
+      expect { issue_key(api_client: stations, scopes: %w[dictionary:read results:write]) }
+        .to raise_error(ActiveRecord::RecordInvalid, /results:write/)
+      expect(issue_key(api_client: stations, scopes: %w[dictionary:read]).first).to be_persisted
+    end
   end
 
   describe ".authenticate" do

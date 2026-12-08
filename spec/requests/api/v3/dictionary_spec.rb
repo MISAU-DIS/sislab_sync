@@ -33,6 +33,21 @@ RSpec.describe "Dictionary feed", type: :request do
   end
 
   describe "the feed" do
+    # How a laboratory system still keyed on its own ids, or an analyser station
+    # mapped to them, finds the national entry for each one.
+    it "carries what the client systems call each entry" do
+      indicator = create(:indicator)
+      ExternalMapping.create!(system: "mlab", entity_type: "indicators", entity_uuid: indicator.uuid,
+                              external_code: "524", merged: true)
+      stations = issue_key(api_client: create(:api_client, kind: "machines", facility_code: nil),
+                           scopes: %w[dictionary:read]).last
+
+      get "/api/v3/dictionary/indicators", headers: auth_headers(stations)
+
+      expect(response).to have_http_status(:ok)
+      expect(entries.sole["external_codes"]).to eq([ { "system" => "mlab", "code" => "524", "merged" => true } ])
+    end
+
     it "is empty on a dictionary that has published nothing" do
       create(:test_type, :draft)
 

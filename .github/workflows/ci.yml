@@ -2,12 +2,16 @@ name: CI
 
 on:
   push:
-    branches: [main, v2]
+    branches: [main, dev, preview]
   pull_request:
 
 jobs:
+  # Pinned: setup-ruby's prebuilt rubies for ubuntu-latest (26.04) cover only
+  # the newest patch of each series, so the patch named in .ruby-version and
+  # the Dockerfile stops installing there once a later one ships; 24.04 keeps
+  # every patch.
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
@@ -22,7 +26,7 @@ jobs:
         run: bundle exec bundler-audit check --update
 
   spec:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     # Both modes are exercised on every push: a route or an initializer that
     # only works in one of them has to fail here, not at a site.
