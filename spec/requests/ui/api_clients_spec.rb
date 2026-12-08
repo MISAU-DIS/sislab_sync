@@ -110,6 +110,17 @@ RSpec.describe "Clientes e chaves na interface", type: :request do
       expect(client.api_keys.sole.scopes).to eq([ "orders:read" ])
     end
 
+    it "só oferece a leitura do dicionário à chave das estações dos analisadores" do
+      stations = create(:api_client, kind: "machines", facility_code: nil)
+
+      get new_api_client_api_key_path(stations)
+      expect(response.body).to include("dictionary:read")
+      expect(response.body).not_to include("results:write")
+
+      post api_client_api_keys_path(stations), params: { scopes: [ "dictionary:read", "results:write" ] }
+      expect(stations.api_keys.sole.scopes).to eq([ "dictionary:read" ])
+    end
+
     it "revoga uma chave, e a chave deixa de servir" do
       key, token = ApiKey.issue!(api_client: client, scopes: [ "orders:read" ])
 

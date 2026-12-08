@@ -86,7 +86,7 @@ info:
     técnica em `message`.
   contact:
     name: MISAU — Direcção de Informação para a Saúde
-    url: https://github.com/MISAU-DIS/nlims_controller
+    url: https://github.com/MISAU-DIS/sislab_sync
   license:
     name: MIT
 
@@ -586,7 +586,7 @@ paths:
                           name: { type: string }
                           kind:
                             type: string
-                            enum: [emr, sislab, node, ui]
+                            enum: [emr, sislab, node, machines, ui]
                           facility_code:
                             type: [string, "null"]
                             description: Código da unidade sanitária vinculada ao cliente.
@@ -2182,10 +2182,15 @@ components:
 
     DictionaryEntry:
       type: object
-      description: Estrutura de dados de uma entrada do catálogo mestre nacional.
+      description: >
+        Estrutura de dados de uma entrada do catálogo mestre nacional. O catálogo
+        é escrito apenas no nó nacional; um nó local serve a réplica que recebeu.
+        Um indicador existe uma só vez e é partilhado pelos testes que o
+        reportam, pelo que o mesmo `national_code` pode aparecer em `indicators`
+        de mais de um teste.
       required:
         [entity, revision, uuid, national_code, status, name, short_name,
-         description, loinc_code, moh_code, deleted_at]
+         description, loinc_code, moh_code, deleted_at, external_codes]
       additionalProperties: false
       properties:
         entity: { $ref: "#/components/schemas/DictionaryEntity" }
@@ -2203,11 +2208,69 @@ components:
         name: { type: string }
         short_name: { type: [string, "null"] }
         description: { type: [string, "null"] }
-        loinc_code: { type: [string, "null"] }
+        loinc_code:
+          type: [string, "null"]
+          pattern: '^\d{1,7}-\d$'
+          description: >
+            Código LOINC da entrada, com dígito de controlo válido. Atribuído em
+            `test_types` (o que se pede), `indicators` (o que se mede) e `drugs`
+            (a susceptibilidade ao antibiótico); o LOINC não codifica organismos
+            nem tipos de amostra. Nulo enquanto a entrada não tiver sido curada
+            no nó nacional. O corpo do código não está limitado a cinco dígitos:
+            as edições recentes do LOINC já emitem códigos acima de 100000.
         moh_code: { type: [string, "null"] }
         deleted_at: { type: [string, "null"], format: date-time }
-        unit: { type: [string, "null"] }
-        value_type: { type: [string, "null"] }
+        external_codes:
+          type: array
+          description: >
+            O que os sistemas clientes chamam a esta entrada. É por aqui que um
+            sistema de laboratório ainda indexado pelos seus próprios ids, ou uma
+            estação de analisadores mapeada para eles, encontra a entrada nacional
+            de cada linha sua. Só traz os códigos registados para o sistema como um
+            todo; o código privado de um cliente fica no nó que o guarda.
+          items:
+            type: object
+            required: [system, code, merged]
+            additionalProperties: false
+            properties:
+              system:
+                type: string
+                enum: [mlab, emr, iblis, hl7_0490, apolo]
+                description: >
+                  Sistema a que o código pertence. `mlab` é o id da linha no mLab.
+                  `apolo` é o código numérico que o Apolo do Hospital Central de
+                  Maputo dá a um teste (em `test_types`), guardado no mLab como
+                  `local_id`; fica ao lado do código nacional e não o substitui.
+                  `hl7_0490` é o código do motivo de rejeição na tabela HL7 0490
+                  (*Specimen reject reason*), a lista de respostas do termo LOINC
+                  93048-7: o LOINC não codifica os motivos um a um.
+              code: { type: string }
+              name:
+                type: string
+                description: >
+                  Só em códigos `mlab`: o nome que a linha tinha no mLab, quando é
+                  conhecido. Num código fundido é o nome que a linha antiga tinha no mLab: é com
+                  ele que o laboratório confirma que a sua linha sob esse id é a que
+                  foi fundida nesta entrada. Ausente quando não é conhecido.
+              merged:
+                type: boolean
+                description: >
+                  Verdadeiro quando o código já não tem entrada própria: o catálogo
+                  guarda essa medição uma só vez, nesta entrada, e um resultado
+                  registado sob o código antigo pertence-lhe. Um código só é
+                  fundido noutro quando a unidade é a mesma.
+        unit:
+          type: [string, "null"]
+          description: >
+            Unidade em que o indicador é reportado (`indicators`), escrita de uma
+            só maneira em todo o catálogo — por exemplo `mg/dL`, `mmol/L`, `U/L`,
+            `10^3/uL`, `s`. Nula num indicador qualitativo ou sem unidade.
+        value_type:
+          type: [string, "null"]
+          enum: [AutoComplete, Free Text, Numeric, AlphaNumeric, Rich Text, null]
+          description: >
+            Forma do resultado de um indicador (`indicators`). Um indicador
+            `AutoComplete` traz em `ranges` os valores que aceita.
         ranges:
           type: array
           description: Intervalos de referência fisiológicos para indicadores numéricos.
@@ -2244,7 +2307,9 @@ components:
         phone: { type: [string, "null"] }
         target_tat:
           type: [string, "null"]
-          description: Tempo de resposta esperado (Turnaround Time).
+          description: >
+            Tempo de resposta esperado (Turnaround Time), como número e unidade:
+            `min`, `h`, `d` ou `sem` — por exemplo `30 min`, `2 h`, `7 d`.
         performed_on_sex: { type: [string, "null"] }
         specimen_types: { $ref: "#/components/schemas/DictionaryLinks" }
         indicators: { $ref: "#/components/schemas/DictionaryLinks" }

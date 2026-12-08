@@ -11,15 +11,15 @@ class ApiKeysController < ApplicationController
   before_action :set_client
 
   def new
-    @scopes = ApiKey::SCOPES
+    @scopes = @client.allowed_scopes
     @suggested = suggested_scopes
   end
 
   def create
-    scopes = Array(params[:scopes]).map(&:to_s) & ApiKey::SCOPES
+    scopes = Array(params[:scopes]).map(&:to_s) & @client.allowed_scopes
 
     if scopes.empty?
-      @scopes = ApiKey::SCOPES
+      @scopes = @client.allowed_scopes
       @suggested = suggested_scopes
       flash.now[:alert] = t(".no_scopes")
       return render :new, status: :unprocessable_content
@@ -74,6 +74,7 @@ class ApiKeysController < ApplicationController
     when "emr" then %w[orders:write orders:read results:read dictionary:read]
     when "sislab" then %w[orders:read results:write referrals:write dictionary:read]
     when "node" then %w[sync:push sync:pull dictionary:read]
+    when "machines" then %w[dictionary:read]
     else []
     end
   end

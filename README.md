@@ -113,6 +113,20 @@ Não é preciso indicar códigos. Um nó local é uma unidade sanitária e sabe 
 
 A chave não carrega laboratório nenhum. Uma instância do mLab fala por todos os laboratórios da unidade com a mesma chave, e qual deles está a falar segue em cada pedido (`lab.code` na criação, `lab_code` no feed e na reclamação).
 
+#### Chave das estações dos analisadores (SISLAB Máquinas)
+
+As estações do SISLAB Máquinas lêem o dicionário para saber a que indicador nacional corresponde cada parâmetro de cada analisador. Todas usam a mesma chave, emitida uma vez para um cliente de tipo `machines`:
+
+```bash
+docker compose exec app bin/rails api_client:create \
+  NAME="SISLAB Máquinas" KIND=machines
+
+docker compose exec app bin/rails api_key:issue \
+  CLIENT="SISLAB Máquinas" SCOPES="dictionary:read"
+```
+
+Uma chave deste tipo só pode ler o dicionário (`dictionary:read`), e o nó recusa emiti-la com qualquer outro âmbito: está copiada em todas as estações, pelo que não pode abrir nada que tenha doentes. Para a substituir, emita uma nova (*Rodar*), distribua-a e só depois revogue a antiga.
+
 ---
 
 ## 3. Topologia de Serviços do Docker Compose
@@ -122,13 +136,24 @@ A chave não carrega laboratório nenhum. Uma instância do mLab fala por todos 
 | `app` | Servidor de aplicação HTTP Puma na porta `APP_PORT` (padrão: 3000). Executa a rotina de verificação e migração de base de dados na inicialização. |
 | `sidekiq` | Processador de tarefas assíncronas e agendadas em segundo plano (sincronização de outbox, pooling de dicionário e encaminhamentos). |
 | `css` | Compilador do Tailwind CSS em modo de monitorização contínua (*watch*). Utilizado em ambiente de desenvolvimento. |
-| `mysql` | Sistema de Gestão de Base de Dados Relacional MySQL 8.4 LTS. |
+| `mysql` | MySQL 8.4 LTS em contentor. **Opcional** (perfil `mysql`): por omissão a base de dados fica no MySQL do próprio servidor, fora dos contentores. |
 | `redis` | Servidor Redis 7 para gestão de filas do Sidekiq e armazenamento temporário de rate limiting. |
+
+A base de dados não vive em nenhum contentor. A aplicação liga-se ao MySQL do servidor pelo socket Unix (`/run/mysqld/mysqld.sock`, montado a partir de `MYSQL_SOCKET_DIR`), pelo que recriar o stack, ou apagar os volumes, não toca nos dados — e as cópias de segurança e as contas do MySQL do servidor cobrem-na como a qualquer outra base. A base é criada no primeiro arranque (`db:prepare`), por isso o utilizador indicado precisa de `CREATE` sobre ela:
+
+```sql
+CREATE USER 'sislab_sync'@'localhost' IDENTIFIED BY '...';
+GRANT ALL PRIVILEGES ON `sislab\_sync\_%`.* TO 'sislab_sync'@'localhost';
+```
+
+No Docker Desktop os contentores correm numa VM onde o socket do servidor não chega; aí a ligação é por TCP, com `DATABASE_HOST=host.docker.internal` e `DATABASE_SOCKET=` (vazio), e o utilizador tem de existir também como `'sislab_sync'@'127.0.0.1'`.
+
+Numa máquina sem MySQL próprio, o contentor continua disponível: `COMPOSE_PROFILES=mysql`, `DATABASE_HOST=mysql` e `DATABASE_SOCKET=` (vazio) no `.env`.
 
 Comandos operacionais frequentes:
 
 ```bash
-docker compose up -d mysql redis      # Inicialização exclusiva da infraestrutura de dados
+docker compose up -d redis            # Inicialização exclusiva da infraestrutura de dados
 docker compose logs -f app            # Acompanhamento contínuo de logs da aplicação
 docker compose exec app bin/rails c   # Acesso à consola interativa do Rails
 docker compose down                   # Encerramento dos contentores
@@ -171,8 +196,9 @@ A chave utilizada pelo nó local deve ser previamente emitida no nó nacional pa
 
 | Variável | Descrição |
 | --- | --- |
-| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USER`, `DATABASE_PASSWORD` | Parâmetros de ligação TCP ao servidor MySQL. |
-| `DATABASE_SOCKET` | Socket Unix de um MySQL no anfitrião, com `DATABASE_HOST=localhost`. Vazio: ligação TCP. |
+| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USER`, `DATABASE_PASSWORD` | Parâmetros de ligação ao servidor MySQL. No Docker Compose, `DATABASE_HOST` vale `localhost` por omissão, o que faz o cliente usar o socket. |
+| `DATABASE_SOCKET` | Socket Unix do MySQL; tem precedência sobre host e porta. No Docker Compose vale `/run/mysqld/mysqld.sock` por omissão; vazio para ligar por TCP. |
+| `MYSQL_SOCKET_DIR` | Directório do socket no servidor, montado em `/run/mysqld` (padrão: `/run/mysqld`; `/var/run/mysqld` em algumas distribuições). |
 | `DATABASE_NAME` | Nome da base de dados relacional da aplicação. |
 | `TEST_DATABASE_NAME` | Nome da base de dados dedicada à execução de testes automatizados (padrão: `sislab_sync_test`). |
 | `REDIS_URL` | URI de ligação ao servidor Redis. |
@@ -190,8 +216,6 @@ A chave utilizada pelo nó local deve ser previamente emitida no nó nacional pa
 | Variável | Descrição |
 | --- | --- |
 | `API_RATE_LIMIT_PER_MINUTE` | Limite de requisições por minuto por chave de API. |
-| `MLAB_DB_*` | Configurações de conexão para importação do legado mLab (exclusivo do nó nacional). |
-| `MLAB_API_URL`, `MLAB_API_TOKEN`, `MLAB_API_USER`, `MLAB_API_PASSWORD` | Endereço e credenciais da API do mLab, alternativa à ligação directa à base de dados na importação do catálogo. O token é opcional: na sua ausência a importação autentica-se em `/api/v1/auth/application_login`. |
 | `LOINC_CSV` | Caminho no sistema de ficheiros para o ficheiro `Loinc.csv` oficial utilizado na curadoria. |
 | `WEB_CONCURRENCY`, `RAILS_MAX_THREADS`, `SIDEKIQ_CONCURRENCY` | Parâmetros de paralelismo de processos e threads do servidor de aplicação e workers. |
 
@@ -273,13 +297,12 @@ A autoridade de escrita sobre o catálogo é restrita ao nó nacional:
 ```bash
 # Executado no Nó Nacional:
 bin/rails dictionary:seed                       # Carga inicial: catálogo distribuído com a release, já publicado
-bin/rails dictionary:snapshot                   # Recolha de um novo catálogo a partir do mLab (SOURCE=api|database)
-bin/rails dictionary:import_from_mlab           # Importação directa a partir da base legada mLab (estado draft)
-bin/rails dictionary:import_from_mlab_api       # Importação equivalente através da API do mLab (estado draft)
 bin/rails dictionary:quality                    # Geração de relatório de conformidade → tmp/dictionary_quality.csv
 ACTOR="Administrador" SKIP_BLOCKED=1 \
   bin/rails dictionary:promote                  # Publicação e ativação estruturada de rascunhos válidos
 bin/rails dictionary:status                     # Diagnóstico do estado quantitativo do catálogo
+bin/rails dictionary:apolo_codes                # Códigos Apolo do catálogo que faltam num nó já carregado (simulação)
+APPLY=1 bin/rails dictionary:apolo_codes        # O mesmo, gravando e republicando os exames afectados
 
 # Executado no Nó Local:
 bin/rails dictionary:pull                       # Sincronização manual imediata com o nó nacional
@@ -287,47 +310,67 @@ bin/rails dictionary:pull                       # Sincronização manual imediat
 
 #### Carga inicial do catálogo
 
-O ficheiro `db/dictionary/mlab_catalog.json` acompanha a release e contém o catálogo do mLab tal como
-estava no momento da recolha — departamentos, espécimes, fármacos, organismos, indicadores com os
-respectivos intervalos de referência, exames, painéis e todas as ligações entre eles. `dictionary:seed`
-importa-o, acrescenta os motivos de rejeição (o mLab não tem tabela para eles) e publica tudo,
-registando o acto contra `ACTOR`. É idempotente: a identidade vem do id do mLab através de
-`ExternalMapping`, pelo que uma segunda execução não duplica nem altera nada.
+O ficheiro `db/dictionary/catalogue.json` acompanha a release e contém o catálogo nacional curado —
+secções, espécimes, fármacos, organismos, indicadores com os respectivos intervalos de referência,
+exames, painéis, motivos de rejeição, todas as ligações entre eles e os códigos LOINC.
+`dictionary:seed` carrega-o e publica tudo, registando o acto contra `ACTOR`. É idempotente: a
+identidade vem da chave de cada linha no catálogo através de `ExternalMapping`, pelo que uma segunda
+execução não duplica nem altera nada.
 
-Esta é a carga **inicial**. A partir daí o catálogo é propriedade do nó nacional e os exames novos são
-criados à mão na interface; `dictionary:snapshot` só volta a ser necessário para distribuir um catálogo
-mais recente do mLab numa nova release.
+Esta é a carga **inicial**. A partir daí o dicionário é propriedade do nó nacional e é gerido na
+interface: nenhum sistema de laboratório o alimenta, e os laboratórios recebem-no pelo feed. Voltar a
+correr `dictionary:seed` com um catálogo mais recente repõe os campos que o catálogo traz, pelo que não
+se destina a um nó cujo dicionário já foi alterado à mão.
 
-| Entidade | Entradas na recolha de 2026-08-30 |
+| Entidade | Entradas no catálogo |
 | --- | --- |
-| Departamentos | 13 |
-| Tipos de espécime | 28 |
-| Fármacos | 30 |
-| Organismos | 224 |
-| Indicadores | 527 (3 recusados por não terem nome) |
-| Intervalos de referência | 1061 |
-| Exames | 115 |
-| Painéis | 9 |
-| Motivos de rejeição | 10 (deste repositório, não do mLab) |
+| Secções | 10 |
+| Tipos de espécime | 26 |
+| Fármacos | 29 |
+| Organismos | 221 |
+| Indicadores | 260 |
+| Intervalos de referência | 399 |
+| Exames | 114 |
+| Painéis | 7 |
+| Motivos de rejeição | 34 |
 
-O relatório de qualidade é gerado no fim da carga e não a bloqueia: a recolha de 2026-08-30 acusa 279
-nomes duplicados e 199 indicadores sem exame associado, herdados do mLab. `SKIP_BLOCKED=1` retém os
-exames sem indicadores ou sem espécime em rascunho, para serem corrigidos antes de chegarem aos
-laboratórios.
+O catálogo só traz o que um laboratório consegue usar: todos os exames têm indicadores e espécime,
+todos os indicadores pertencem a um exame, a mesma medição existe uma só vez e é partilhada pelos
+exames que a reportam, e as unidades e os tempos de resposta estão escritos de uma
+só maneira. Uma medição reportada noutra unidade é outro indicador: o painel "Bioquímica" recebe do
+analisador valores em unidades SI (`umol/L`, `mmol/L`, `g/L`), e tem os seus próprios indicadores para
+eles, ao lado dos indicadores em `mg/dL` dos exames avulsos.
 
-#### Reimportação directa do mLab
+Os motivos de rejeição vêm do mesmo catálogo e chegam aos laboratórios pelo mesmo feed. O LOINC não
+tem código para cada motivo: tem o termo da pergunta, `93048-7` (*Reason for specimen rejection*), cuja
+lista de respostas é a tabela HL7 0490 (*Specimen reject reason*). É o código dessa tabela que o motivo
+leva em `external_codes`, sistema `hl7_0490` — `RH` para hemólise, `RC` para amostra coagulada, `QS`
+para volume insuficiente — e só quando a tabela descreve exactamente esse motivo; os restantes (os
+critérios de DBS, as falhas do próprio laboratório) ficam sem código. Um motivo que um nó já tinha de
+uma release anterior é reconhecido pelo nome e não é duplicado.
 
-As duas importações são intercambiáveis — partilham o mesmo importador, a mesma identidade por
-`ExternalMapping` e a mesma idempotência — e diferem apenas na origem das linhas. A via API é a
-indicada quando apenas o HTTP do mLab está acessível, com três limitações que decorrem da própria
-API e que a tarefa comunica no final da execução:
+As chaves das linhas são os ids que tinham no mLab, e viajam no feed dentro de cada entrada
+(`external_codes`, sistema `mlab`). O bloco `merged_ids` do catálogo lista os ids do mLab que deixaram
+de ter linha própria, por a medição estar guardada noutra, e a linha que os representa; chegam ao feed
+marcados `merged`. É com estes códigos que um mLab, ou uma estação do SISLAB Máquinas mapeada para os
+ids do mLab, encontra a entrada nacional de cada linha sua. Um id só é fundido noutro quando a unidade
+registada no mLab é a mesma: os canais de analisador que o mLab guardava sem unidade (exame "Enzimas")
+ficam sem tradução. Os códigos LOINC foram conferidos com a release 2.83 e cobrem os fármacos (susceptibilidade),
+216 dos 260 indicadores e 85 dos 114 exames; os restantes ficaram sem código porque o código certo
+depende de uma unidade, de um espécime ou de um método que a entrada não fixa, e são curados no nó
+nacional (secção 6.6).
 
-- Exames e painéis pediátricos ou oncológicos são omitidos pelas listagens da API; uma importação
-  por esta via retira os que uma importação anterior pela base de dados tenha criado.
-- Um indicador chega através do exame que o utiliza, pelo que indicadores sem exame associado não
-  são importados.
-- Um exame cujo departamento esteja retirado no mLab não pode ser lido em detalhe (a API responde
-  404), pelo que é importado sem indicadores nem organismos e é nomeado nos avisos da fonte.
+Os exames que o Apolo do Hospital Central de Maputo conhece levam também o código numérico do Apolo
+(`external_codes`, sistema `apolo`; no mLab, `test_types.local_id`): os 114 exames do catálogo, com
+os códigos que os laboratórios já usavam nas pesquisas. O código Apolo fica ao lado do código
+nacional, que continua a ser a chave dos pedidos, das associações e do contrato. Um nó nacional carregado antes de o catálogo trazer estes códigos recebe-os com
+`dictionary:apolo_codes`, que por omissão só mostra o que faria e com `APPLY=1` grava: acrescenta o
+código a cada exame que ainda não o tem, dá-lhe uma revisão nova para os nós locais o receberem no pull
+seguinte, e deixa de fora (e reporta) um exame que já tenha outro código Apolo ou um código que já seja
+de outro exame. Daí em diante, o código Apolo de um exame edita-se no ecrã do exame, no nó nacional.
+
+O relatório de qualidade é gerado no fim da carga e não a bloqueia. `SKIP_BLOCKED=1` retém em rascunho
+os exames sem indicadores ou sem espécime, para serem corrigidos antes de chegarem aos laboratórios.
 
 ### 6.6. Curadoria de Mapeamentos LOINC
 
@@ -370,7 +413,7 @@ docker compose run --rm -e RAILS_ENV=test \
 
 ## 7. Execução em Ambiente Nativo (Sem Docker)
 
-Requisitos de runtime: Ruby 3.3.8, MySQL 8.4 e Redis 7.
+Requisitos de runtime: Ruby 3.3.14, MySQL 8.4 e Redis 7.
 
 ```bash
 bundle install
