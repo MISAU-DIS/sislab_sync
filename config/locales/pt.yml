@@ -520,6 +520,9 @@ pt:
         Publicada: cada alteração — incluindo associar ou remover um indicador,
         uma amostra ou um intervalo — chega aos laboratórios na próxima
         sincronização.
+      drafts_left_out: >-
+        Associações ainda em rascunho: %{names}. Activar esta entrada não as
+        activa; ficam fora da publicação até serem activadas uma a uma.
     new:
       title: Nova entrada
       lede: >-
@@ -531,6 +534,9 @@ pt:
       updated: "%{code} actualizado."
     activate:
       activated: "%{code} activado. Já viaja para os nós locais."
+      drafts_left_out: >-
+        Ainda em rascunho e por isso fora da publicação: %{names}. Cada uma
+        segue para os nós locais quando for activada.
     retire:
       retired: "%{code} retirado."
     promote:

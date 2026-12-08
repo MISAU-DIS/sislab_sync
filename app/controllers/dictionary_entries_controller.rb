@@ -41,9 +41,14 @@ class DictionaryEntriesController < ApplicationController
 
   # Publication. Until this happens the entry exists only here; afterwards it
   # travels down the delta to every laboratory in the country.
+  #
+  # Only this entry is activated. What it links to that is still a draft stays
+  # out of the feed until it is activated in turn, and the screen says which.
   def activate
     @entry.activate!(actor: current_user.to_actor, reason: params[:reason].presence)
+    drafts = @entry.draft_links
 
+    flash[:alert] = t(".drafts_left_out", names: drafts.map(&:name).sort.join(", ")) if drafts.any?
     redirect_back fallback_location: dictionary_entity_path(@entity_type),
                   notice: t(".activated", code: @entry.national_code)
   end

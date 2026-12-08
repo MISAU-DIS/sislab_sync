@@ -49,6 +49,19 @@ RSpec.describe Dictionary::Serializer do
       expect(codes).to eq(codes.sort)
     end
 
+    # A draft reaches no node, so a link to one would stay pending everywhere.
+    # The test is republished when the indicator is activated.
+    it "links only to what is published" do
+      draft = create(:indicator, :draft)
+      retired = create(:indicator, :retired)
+      test_type.indicators << draft
+      test_type.indicators << retired
+
+      codes = described_class.call("test_types", test_type.reload)[:indicators].pluck(:national_code)
+
+      expect(codes).to contain_exactly(indicator.national_code, retired.national_code)
+    end
+
     it "omits a section it does not have" do
       test_type.update!(department: nil)
 
