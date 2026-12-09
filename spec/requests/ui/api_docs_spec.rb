@@ -49,4 +49,50 @@ RSpec.describe "Referência da API", type: :request do
     changes_op = response.parsed_body.dig("paths", "/api/v3/dictionary/changes", "get")
     expect(changes_op["x-scope"]).to eq("dictionary:read")
   end
+
+  # The document served depends only on the mode the node reports, so both are
+  # served in every run.
+  %w[local national].each do |mode|
+    describe "num nó #{mode}" do
+      before { allow(SislabSync).to receive(:mode).and_return(mode) }
+
+      it "responde à página e aos dois formatos do documento" do
+        get "/api-docs"
+        expect(response).to have_http_status(:ok)
+
+        get "/api-docs.json"
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body.fetch("paths")).to be_present
+
+        get "/api-docs.yaml"
+        expect(response).to have_http_status(:ok)
+        expect(YAML.safe_load(response.body).fetch("paths")).to eq(ApiContract.this_node.fetch("paths"))
+      end
+
+      it "indica o próprio nó como primeiro servidor" do
+        get "/api-docs.json", headers: { "Host" => "lab.example.mz:8443" }
+
+        expect(response.parsed_body.fetch("servers").first.fetch("url")).to eq("http://lab.example.mz:8443")
+      end
+
+      it "não publica secções nem modelos que só servem o outro modo" do
+        get "/api-docs.json"
+
+        tags = response.parsed_body.fetch("tags").map { |tag| tag["name"] }
+        schemas = response.parsed_body.dig("components", "schemas").keys
+
+        if mode == "local"
+          expect(tags).to include("EMR", "FHIR")
+          expect(tags).not_to include("Sincronização")
+          expect(schemas).to include("OrderRequest")
+          expect(schemas).not_to include("SyncEvent")
+        else
+          expect(tags).to include("Sincronização")
+          expect(tags).not_to include("EMR", "Laboratório", "FHIR")
+          expect(schemas).to include("SyncEvent")
+          expect(schemas).not_to include("OrderRequest")
+        end
+      end
+    end
+  end
 end
