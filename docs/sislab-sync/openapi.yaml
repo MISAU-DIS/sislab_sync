@@ -7,29 +7,35 @@
 # Cada nó expõe apenas os endpoints correspondentes ao seu modo de operação.
 # O atributo `x-node-mode` especifica a disponibilidade de cada operação:
 # `local` (nó de unidade sanitária), `national` (nó nacional) ou `both` (ambos).
+# O documento servido em /api-docs é este, reduzido ao modo do nó que o serve:
+# só as operações, etiquetas e componentes de que esse nó precisa. Uma secção
+# da introdução que só diga respeito a um modo leva, na linha a seguir ao seu
+# título, o marcador `<!-- x-node-mode: local -->` ou `national`.
 #
-# A fachada HL7 FHIR R4 servida em `/fhir/r4` não é descrita aqui: os seus
-# recursos têm forma própria e recurso de erro próprio, e o seu contrato é o
-# CapabilityStatement gerado em `GET /fhir/r4/metadata` — a única rota da
-# fachada presente neste documento, para que seja descoberta a partir dele.
+# As operações da fachada HL7 FHIR R4 em `/fhir/r4` estão descritas aqui por
+# inteiro; os recursos FHIR só até onde este nó os garante. O
+# CapabilityStatement em `GET /fhir/r4/metadata` complementa-as no formato que
+# um cliente FHIR procura.
 openapi: 3.1.0
 
 info:
   title: SISLAB Sync
-  version: 4.0.0
+  version: 4.0.1
   summary: API REST para pedidos, resultados e sincronização de dados laboratoriais.
   description: |
     Interface de comunicação entre o sistema de registo clínico (**EMR**), o
     sistema de gestão laboratorial (**SISLAB**) e a rede de replicação e
-    sincronização de **nós locais e nacional**.
+    sincronização de **nós locais e nacional**. Esta referência descreve apenas
+    o que o nó que a serve responde.
 
     Os endpoints REST nativos utilizam o prefixo `/api/v3`. As respostas seguem
     uma estrutura padronizada composta pelos campos `data`, `meta` e `errors`.
 
     ## Fachada HL7 FHIR R4
+    <!-- x-node-mode: local -->
 
-    Um nó local serve ainda uma fachada **HL7 FHIR R4** em `/fhir/r4`, destinada
-    a sistemas EMR que já falam FHIR. Projeta os mesmos pedidos, amostras e
+    Este nó serve ainda uma fachada **HL7 FHIR R4** em `/fhir/r4`, destinada a
+    sistemas EMR que já falam FHIR. Projeta os mesmos pedidos, amostras e
     leituras — `ServiceRequest`, `DiagnosticReport`, `Observation`, `Patient` e
     `Specimen` — e toda a escrita reentra na mesma admissão que liga os termos
     ao catálogo e expande painéis. Autenticação, âmbitos, limitação de taxa,
@@ -38,10 +44,10 @@ info:
 
     O que difere é a forma das respostas — recursos FHIR em
     `application/fhir+json` e `OperationOutcome` em vez do envelope
-    `data`/`meta`/`errors`. Por isso a fachada não é descrita aqui: o seu
-    contrato é o `CapabilityStatement` em `GET /fhir/r4/metadata`, gerado a
-    partir das constantes que os controladores utilizam e, portanto, incapaz de
-    divergir do que o nó realmente serve.
+    `data`/`meta`/`errors`. As operações da fachada estão descritas na secção
+    **FHIR**; os recursos, só nos campos que este nó garante, sendo o resto o
+    definido pela HL7. O `CapabilityStatement` em `GET /fhir/r4/metadata`
+    descreve a mesma fachada no formato que um cliente FHIR procura.
 
     ## Autenticação
 
@@ -52,12 +58,25 @@ info:
     ```
 
     Cada chave está associada a um cliente específico e a um conjunto de âmbitos
-    (`scopes`). Um nó local é um laboratório: a chave herda o código do
-    laboratório e o da unidade sanitária do próprio nó, e os códigos que o corpo
-    de um pedido declare são ignorados em favor desses. Só um cliente nó-a-nó
-    é recusado com `403 Forbidden` ao falar por outro nó (`node_mismatch`).
+    (`scopes`). Uma operação para a qual a chave não tenha âmbito é recusada com
+    `403 Forbidden` (`insufficient_scope`).
+
+    ## Chaves de um nó local
+    <!-- x-node-mode: local -->
+
+    Um nó local é um laboratório: a chave herda o código do laboratório e o da
+    unidade sanitária do próprio nó, e os códigos que o corpo de um pedido
+    declare são ignorados em favor desses.
+
+    ## Chaves entre nós
+    <!-- x-node-mode: national -->
+
+    Os clientes deste nó são os nós locais. Cada chave fala por um nó, e o
+    `node_code` que um pedido indique tem de ser o dessa chave: um cliente que
+    fale por outro nó é recusado com `403 Forbidden` (`node_mismatch`).
 
     ## Termos Clínicos
+    <!-- x-node-mode: local -->
 
     Exames, painéis, tipos de amostra, indicadores e motivos de rejeição são
     indicados por `national_code`, por `uuid` ou por `name` — e uma cadeia de
@@ -73,11 +92,11 @@ info:
 
     ## Paginação por Cursores
 
-    Os feeds incrementais de dados (resultados, pedidos pendentes, alterações de
-    dicionário e eventos de sincronização) utilizam paginação sequencial baseada
-    no parâmetro `since`, que representa a revisão numérica da alteração. O
-    valor de `meta.next_cursor` retornado na resposta deve ser fornecido como
-    `since` no pedido subsequente até que `meta.has_more` seja `false`.
+    Os feeds incrementais de dados — as operações que aceitam o parâmetro
+    `since` — utilizam paginação sequencial baseada nesse parâmetro, que
+    representa a revisão numérica da alteração e não uma data. O valor de
+    `meta.next_cursor` retornado na resposta deve ser fornecido como `since` no
+    pedido subsequente até que `meta.has_more` seja `false`.
 
     ## Tratamento de Erros
 
@@ -90,6 +109,7 @@ info:
   license:
     name: MIT
 
+# O documento servido em /api-docs põe à cabeça o endereço do próprio nó.
 servers:
   - url: http://localhost:3000
     description: Servidor local de desenvolvimento
@@ -116,9 +136,10 @@ tags:
     description: Protocolo de replicação transacional entre nós locais e o nó nacional.
   - name: FHIR
     description: |
-      Fachada HL7 FHIR R4 para sistemas EMR, servida em `/fhir/r4` por nós
-      locais. Descrita pelo seu próprio CapabilityStatement, não por este
-      documento.
+      Fachada HL7 FHIR R4 para sistemas EMR, servida em `/fhir/r4`. Os
+      recursos são descritos nos campos que este nó garante; o resto é o
+      definido pela HL7. O CapabilityStatement em `GET /fhir/r4/metadata`
+      descreve a mesma fachada para clientes FHIR.
 
 paths:
   /fhir/r4/metadata:
@@ -747,41 +768,21 @@ paths:
     get:
       tags: [EMR]
       operationId: listResults
-      summary: Resultados novos, por cursor
-      description: |
-        Como um EMR recolhe resultados sem lhe dizerem onde         Retorna os detalhes do pedido e as respetivas medições de resultados
-        associadas a cada análise.
-      x-node-mode: local
-      x-scope: results:read
-      parameters:
-        - $ref: "#/components/parameters/TrackingNumber"
-      responses:
-        "200":
-          description: Pedido com as medições de resultado de cada análise.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/OrderWithResultsResponse" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "429": { $ref: "#/components/responses/RateLimited" }
-
-  /api/v3/results:
-    get:
-      tags: [EMR]
-      operationId: listResults
       summary: Feed incremental de resultados de análises
       description: |
         Retorna medições de resultados registadas ou atualizadas a partir do
         cursor de revisão especificado (`since`), permitindo sincronização
         incremental pelo sistema clínico sem necessidade de consulta individual
         por pedido.
+
+        O feed abrange a unidade sanitária da chave. Cada medição traz o
+        contexto que de outro modo teria de ser obtido à parte: o pedido a que
+        pertence, o doente e a análise que a produziu.
       x-node-mode: local
       x-scope: results:read
       parameters:
         - $ref: "#/components/parameters/Since"
         - $ref: "#/components/parameters/Limit"
-        - name: patient_national_id
         - name: patient_national_id
           in: query
           required: false
@@ -932,7 +933,10 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "422":
-          description: Transição de estado inválida para o estado atual da amostra.
+          description: >
+            O pedido não tem laboratório atribuído e `lab_code` não foi
+            indicado, ou o estado atual da amostra não admite a reclamação (uma
+            amostra cancelada, por exemplo).
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorResponse" }
@@ -1124,7 +1128,9 @@ paths:
               properties:
                 reason:
                   allOf: [{ $ref: "#/components/schemas/DictionaryRef" }]
-                  description: Código padronizado de motivo de rejeição (`rejection_reasons`).
+                  description: >
+                    Motivo da rejeição, de preferência uma entrada de
+                    `rejection_reasons` (ver *Termos Clínicos*).
                 note:
                   type: string
                   description: Observações técnicas complementares.
@@ -1285,8 +1291,10 @@ paths:
       operationId: dictionaryEntity
       summary: Consulta do catálogo ativo por entidade
       description: |
-        Retorna a listagem direta de todas as entradas em estado ativo da
-        entidade especificada no catálogo nacional.
+        Retorna as entradas em estado ativo da entidade especificada no
+        catálogo nacional, por ordem de revisão e em páginas de `limit`
+        entradas. Enquanto a página vier cheia, a seguinte obtém-se enviando
+        `meta.next_cursor` em `since`.
       x-node-mode: both
       x-scope: dictionary:read
       parameters:
@@ -1334,7 +1342,11 @@ paths:
         A entrega garante semântica *at-least-once*, sendo o armazenamento
         idempotente através de `event_uuid`. A aplicação no estado transacional
         ocorre de forma estritamente sequencial com base no número de sequência
-        (`sequence`) de cada agregado.
+        (`sequence`) de cada agregado: um evento cujo antecessor ainda não
+        chegou fica guardado e só é aplicado depois dele.
+
+        Um lote com mais de 500 eventos é recusado por inteiro com `422`, em vez
+        de aplicado em parte.
       x-node-mode: national
       x-scope: sync:push
       requestBody:
@@ -1410,7 +1422,9 @@ paths:
         - name: node_code
           in: query
           required: false
-          description: Código do nó destinatário (deve corresponder à chave de API autenticada).
+          description: >
+            Código do nó destinatário. Na falta, é o da chave de API; indicado,
+            tem de lhe corresponder.
           schema: { type: string }
         - $ref: "#/components/parameters/Since"
         - $ref: "#/components/parameters/Limit"
