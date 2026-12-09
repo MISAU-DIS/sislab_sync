@@ -1,7 +1,7 @@
 PATH
   remote: clients/ruby
   specs:
-    sislab_sync_client (4.0.0)
+    sislab_sync_client (4.0.1)
 
 GEM
   remote: https://rubygems.org/
