@@ -75,6 +75,87 @@ RSpec.describe ApiContract do
     end
   end
 
+  describe "the file it is read from" do
+    it "has no key twice in any mapping" do
+      expect { described_class.parse(ApiContract::PATH.read) }.not_to raise_error
+    end
+
+    it "is read by a loader that refuses a repeated key" do
+      yaml = "paths:\n  /a:\n    get: {}\n  /a:\n    post: {}\n"
+
+      expect { described_class.parse(yaml, filename: "inline.yaml") }
+        .to raise_error(ApiContract::DuplicateKey, %r{"/a" appears 2 times \(lines 2, 4\)})
+    end
+
+    it "is a valid OpenAPI 3.1 document" do
+      expect(openapi_errors(document)).to be_empty
+    end
+  end
+
+  # What /api-docs serves. Both modes are checked in every run: the document a
+  # node serves depends only on the mode it reports.
+  %w[local national].each do |mode|
+    describe "as a #{mode} node serves it" do
+      subject(:served) { described_class.this_node(server_url: "https://node.example:8443") }
+
+      before { allow(SislabSync).to receive(:mode).and_return(mode) }
+
+      it "is a valid OpenAPI 3.1 document" do
+        expect(openapi_errors(served)).to be_empty
+      end
+
+      it "holds only operations a #{mode} node answers" do
+        modes = described_class.operations(served).map(&:node_mode).uniq
+
+        expect(modes - [ mode, "both" ]).to be_empty
+      end
+
+      it "declares no tag that groups nothing, and no operation under an undeclared tag" do
+        used = described_class.operations(served).flat_map { |operation| operation.definition.fetch("tags", []) }
+        declared = served.fetch("tags").map { |tag| tag["name"] }
+
+        expect(declared).to match_array(used.uniq)
+      end
+
+      it "resolves every reference it makes" do
+        dangling = described_class.references(served).reject { |pointer| resolves?(pointer, served) }
+
+        expect(dangling.to_a).to be_empty
+      end
+
+      it "carries no component that nothing it serves reaches" do
+        referenced = described_class.references(served)
+        unreached = served.fetch("components").except("securitySchemes").flat_map do |type, entries|
+          entries.keys.map { |name| "#/components/#{type}/#{name}" }.reject { |pointer| referenced.include?(pointer) }
+        end
+
+        expect(unreached).to be_empty
+      end
+
+      it "names the node that served it as the first server" do
+        expect(served.fetch("servers").first.fetch("url")).to eq("https://node.example:8443")
+      end
+
+      it "introduces only what a #{mode} node does, without the section markers" do
+        description = served.dig("info", "description")
+        other = (%w[local national] - [ mode ]).first
+        marked = described_class.source.dig("info", "description").lines.each_cons(2).filter_map do |heading, marker|
+          [ marker.strip[ApiContract::SECTION_MODE, 1], heading.strip ] if marker.strip.match?(ApiContract::SECTION_MODE)
+        end
+
+        expect(marked.map(&:first)).to include(mode, other)
+        expect(description).not_to include("x-node-mode")
+        marked.each do |section_mode, heading|
+          if section_mode == mode
+            expect(description).to include(heading)
+          else
+            expect(description).not_to include(heading)
+          end
+        end
+      end
+    end
+  end
+
   describe "the scopes it asks for" do
     it "are scopes a key can actually hold" do
       declared = operations.filter_map(&:scope).uniq
@@ -178,27 +259,28 @@ RSpec.describe ApiContract do
     end
   end
 
-  def references(node, found = [])
-    case node
-    when Hash
-      found << node["$ref"] if node["$ref"].is_a?(String)
-      node.each_value { |value| references(value, found) }
-    when Array
-      node.each { |value| references(value, found) }
-    end
-
-    found.uniq
+  def references(node)
+    described_class.references(node).to_a
   end
 
-  def resolves?(pointer)
+  def resolves?(pointer, within = document)
     return false unless pointer.start_with?("#/")
 
-    pointer.delete_prefix("#/").split("/").reduce(document) do |target, key|
+    pointer.delete_prefix("#/").split("/").reduce(within) do |target, key|
       return false unless target.is_a?(Hash) && target.key?(key)
 
       target.fetch(key)
     end
 
     true
+  end
+
+  # Errors from the OpenAPI 3.1 meta-schema, as `pointer: message`. The
+  # document goes through JSON first so it is checked as /api-docs.json
+  # delivers it.
+  def openapi_errors(doc)
+    JSONSchemer.openapi31_document.validate(JSON.parse(doc.to_json)).map do |error|
+      "#{error['data_pointer']}: #{error['error']}"
+    end
   end
 end

@@ -14,7 +14,7 @@ class ApiDocsController < ApplicationController
   allow_unauthenticated_access
 
   def show
-    @document = ApiContract.this_node
+    @document = ApiContract.this_node(server_url: request.base_url)
 
     respond_to do |format|
       format.html do
