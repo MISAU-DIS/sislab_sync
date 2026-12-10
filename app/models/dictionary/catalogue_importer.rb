@@ -14,9 +14,17 @@ module Dictionary
   # never taken for an entry's identity. It keeps the name the id had in mLab,
   # where the catalogue gives one.
   #
+  # A row marked `national_only` (see Dictionary::Catalogue) is not an mLab row:
+  # no mapping is written for it. It is found again by the national code its
+  # key names, and when it is created the code the sequence hands out has to be
+  # that one, or the import is rolled back. Because it has no mapping, dropping
+  # it from a newer catalogue does not retire it.
+  #
   # Everything arrives as a draft. Nothing reaches a local node until somebody
   # promotes it — see Dictionary::Promotion.
   class CatalogueImporter
+    class NationalCodeMismatch < StandardError; end
+
     # The catalogue's row keys are the ids the rows had in mLab, so the mapping
     # is filed under that system: it is also how a laboratory's mLab codes are
     # translated to national ones.
@@ -38,6 +46,7 @@ module Dictionary
       @uuid_of = {}
       @id_of = {}
       @seen = Hash.new { |hash, key| hash[key] = Set.new }
+      @national_only = Hash.new { |hash, key| hash[key] = Set.new }
     end
 
     # One transaction: a half-imported dictionary is worse than none, and the
@@ -125,13 +134,13 @@ module Dictionary
     end
 
     def import_indicator_ranges
-      by_indicator = @source.indicator_ranges.group_by { |row| row[:test_indicator_id] }
+      by_indicator = @source.indicator_ranges.group_by { |row| row[:test_indicator_id].to_s }
 
-      @seen["indicators"].each do |external_code|
-        indicator_id = @id_of[[ "indicators", external_code ]]
+      keys("indicators").each do |key|
+        indicator_id = @id_of[[ "indicators", key ]]
         next unless indicator_id
 
-        desired = (by_indicator[external_code.to_i] || []).map { |row| range_attributes(row) }
+        desired = (by_indicator[key] || []).map { |row| range_attributes(row) }
         replace_ranges(indicator_id, desired)
       end
     end
@@ -312,29 +321,75 @@ module Dictionary
     # ---------- machinery ----------
 
     def upsert(model, entity_type, row, attributes)
+      return upsert_national_only(model, entity_type, row, attributes) if row[:national_only]
+
       external_code = row[:id].to_s
       @seen[entity_type] << external_code
 
       record = existing_record(model, entity_type, external_code)
 
       if record
-        record.assign_attributes(attributes)
-
-        if record.changed?
-          record.save!
-          bump(entity_type, :updated)
-        else
-          bump(entity_type, :unchanged)
-        end
+        update_record(record, entity_type, attributes)
       else
-        record = model.create!(attributes.merge(status: DictionaryEntry::DRAFT, status_actor: ACTOR))
+        record = create_record(model, entity_type, attributes)
         own_mapping!(entity_type, external_code, record, row[:name])
-        bump(entity_type, :created)
       end
 
-      @uuid_of[[ entity_type, external_code ]] = record.uuid
-      @id_of[[ entity_type, external_code ]] = record.id
+      remember(entity_type, external_code, record)
+    end
+
+    # The row's key is the national code the entry has on the national node.
+    # The sequence numbers entries in the order they are created, so a fresh
+    # node reaches the same code only if the row sits where the entry was
+    # created there; a catalogue that moves it fails here rather than shipping
+    # a code the country already gave to something else.
+    def upsert_national_only(model, entity_type, row, attributes)
+      national_code = row[:id].to_s
+      @national_only[entity_type] << national_code
+
+      record = model.find_by(national_code: national_code)
+
+      if record
+        update_record(record, entity_type, attributes)
+      else
+        record = create_record(model, entity_type, attributes)
+
+        unless record.national_code == national_code
+          raise NationalCodeMismatch,
+                "#{entity_type} #{row[:name].inspect} was meant to be #{national_code}, " \
+                "but the sequence gave it #{record.national_code}"
+        end
+      end
+
+      remember(entity_type, national_code, record)
+    end
+
+    def update_record(record, entity_type, attributes)
+      record.assign_attributes(attributes)
+
+      if record.changed?
+        record.save!
+        bump(entity_type, :updated)
+      else
+        bump(entity_type, :unchanged)
+      end
+    end
+
+    def create_record(model, entity_type, attributes)
+      record = model.create!(attributes.merge(status: DictionaryEntry::DRAFT, status_actor: ACTOR))
+      bump(entity_type, :created)
       record
+    end
+
+    def remember(entity_type, key, record)
+      @uuid_of[[ entity_type, key ]] = record.uuid
+      @id_of[[ entity_type, key ]] = record.id
+      record
+    end
+
+    # Every key this run imported for the entity: mLab ids and national codes.
+    def keys(entity_type)
+      @seen[entity_type] | @national_only[entity_type]
     end
 
     # Only a code an entry was created from identifies it. A merged code points
@@ -451,8 +506,8 @@ module Dictionary
     # links are included with an empty list, so a link the catalogue dropped is
     # removed here.
     def desired_links(rows, owner_entity, owner_key, target_entity, target_key)
-      desired = @seen[owner_entity].each_with_object({}) do |external_code, hash|
-        id = @id_of[[ owner_entity, external_code ]]
+      desired = keys(owner_entity).each_with_object({}) do |key, hash|
+        id = @id_of[[ owner_entity, key ]]
         hash[id] = [] if id
       end
 

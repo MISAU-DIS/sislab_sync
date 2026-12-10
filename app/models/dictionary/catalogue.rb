@@ -20,6 +20,14 @@ module Dictionary
   # first taken from, which is what lets a laboratory still running mLab be
   # translated to national codes.
   #
+  # A row marked `"national_only": true` is an entry created on the national
+  # node that mLab never had. Its `id` is not an mLab id but the national code
+  # the entry has there (e.g. "MOZ-TI-0261"), and links and ranges point at it
+  # by that string. The importer files no mLab code for it, finds it again by
+  # that national code, and creates it only if the sequence gives it that very
+  # code — so it has to be listed after every row created before it on the
+  # national node. Integer ids are always mLab ids; such rows never carry one.
+  #
   # A test row may carry an `apolo_code`: the number the Apolo system at the
   # Hospital Central de Maputo gives that test. It is published as an external
   # code beside the national one, and never stands in for it.
