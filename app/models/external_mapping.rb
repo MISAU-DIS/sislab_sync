@@ -23,9 +23,10 @@ class ExternalMapping < ApplicationRecord
   HL7_REJECT_REASON = "hl7_0490"
 
   # The numeric code the Apolo system at the Hospital Central de Maputo gives a
-  # test, which an mLab installed there keeps as the test type's `local_id`. It
-  # is a code beside the national one, never in its place: orders, links and
-  # the contract stay keyed on `national_code`.
+  # test, which an mLab installed there keeps as the test type's `local_id`, or
+  # the number a test or panel was given here to be typed the same way (see
+  # ApoloCoded). It is a code beside the national one, never in its place:
+  # orders, links and the contract stay keyed on `national_code`.
   APOLO = "apolo"
 
   SYSTEMS = [ "mlab", "emr", "iblis", HL7_REJECT_REASON, APOLO ].freeze
