@@ -381,6 +381,46 @@ RSpec.describe Dictionary::CatalogueImporter do
     end
   end
 
+  describe "rows that exist only on the national node" do
+    # The fixture creates four indicators (one row has no name), so the next
+    # code the sequence hands out is MOZ-TI-0005.
+    def with_national_only(code)
+      row = { id: code, national_only: true, name: "IG#", unit: "10^3/uL", description: nil, value_type: "Numeric" }
+
+      source.replace(:indicators, source.indicators + [ row ])
+            .replace(:test_type_indicator_links,
+                     source.test_type_indicator_links + [ { test_type_id: 1, indicator_id: code } ])
+    end
+
+    it "gives the entry the national code its key names, linked where the catalogue says" do
+      import(with_national_only("MOZ-TI-0005"))
+
+      indicator = Indicator.find_by(national_code: "MOZ-TI-0005")
+      expect(indicator).to have_attributes(name: "IG#", unit: "10^3/uL", value_type: "Numeric")
+      expect(TestType.find_by(name: "Hemograma completo").indicators).to include(indicator)
+    end
+
+    it "files no mLab code for it" do
+      import(with_national_only("MOZ-TI-0005"))
+
+      uuid = Indicator.find_by(national_code: "MOZ-TI-0005").uuid
+      expect(ExternalMapping.where(entity_uuid: uuid)).to be_empty
+    end
+
+    it "finds it again by its national code on a second run" do
+      import(with_national_only("MOZ-TI-0005"))
+
+      expect { import(with_national_only("MOZ-TI-0005")) }.not_to change(Indicator, :count)
+      expect(TestType.find_by(name: "Hemograma completo").indicators.where(national_code: "MOZ-TI-0005").count).to eq(1)
+    end
+
+    it "refuses the whole catalogue when the sequence would give it another code" do
+      expect { import(with_national_only("MOZ-TI-0009")) }
+        .to raise_error(described_class::NationalCodeMismatch, /MOZ-TI-0009.*MOZ-TI-0005/)
+      expect(Indicator.count).to eq(0)
+    end
+  end
+
   describe "the Apolo codes of the tests" do
     def test_type(name) = TestType.find_by(name: name)
 

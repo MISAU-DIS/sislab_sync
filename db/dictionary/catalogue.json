@@ -7452,6 +7452,62 @@
       "description": "PCR de ácidos nucleicos totais do HIV-1 (Xpert HIV-1 Qual) em criança exposta (valor de referência: Negativo)",
       "value_type": "AutoComplete",
       "loinc_code": "44871-2"
+    },
+    {
+      "id": "MOZ-TI-0261",
+      "national_only": true,
+      "name": "IG#",
+      "unit": "10^3/uL",
+      "description": null,
+      "value_type": "Numeric"
+    },
+    {
+      "id": "MOZ-TI-0262",
+      "national_only": true,
+      "name": "IG%",
+      "unit": "%",
+      "description": null,
+      "value_type": "Numeric"
+    },
+    {
+      "id": "MOZ-TI-0263",
+      "national_only": true,
+      "name": "RET-He",
+      "unit": "pg",
+      "description": null,
+      "value_type": "Numeric"
+    },
+    {
+      "id": "MOZ-TI-0264",
+      "national_only": true,
+      "name": "IRF",
+      "unit": "%",
+      "description": null,
+      "value_type": "Numeric"
+    },
+    {
+      "id": "MOZ-TI-0265",
+      "national_only": true,
+      "name": "LFR",
+      "unit": "%",
+      "description": null,
+      "value_type": "Numeric"
+    },
+    {
+      "id": "MOZ-TI-0266",
+      "national_only": true,
+      "name": "MFR",
+      "unit": "%",
+      "description": null,
+      "value_type": "Numeric"
+    },
+    {
+      "id": "MOZ-TI-0267",
+      "national_only": true,
+      "name": "HFR",
+      "unit": "%",
+      "description": null,
+      "value_type": "Numeric"
     }
   ],
   "indicator_ranges": [
@@ -13887,6 +13943,34 @@
     {
       "test_type_id": 259,
       "indicator_id": 551
+    },
+    {
+      "test_type_id": 35,
+      "indicator_id": "MOZ-TI-0261"
+    },
+    {
+      "test_type_id": 35,
+      "indicator_id": "MOZ-TI-0262"
+    },
+    {
+      "test_type_id": 35,
+      "indicator_id": "MOZ-TI-0263"
+    },
+    {
+      "test_type_id": 35,
+      "indicator_id": "MOZ-TI-0264"
+    },
+    {
+      "test_type_id": 35,
+      "indicator_id": "MOZ-TI-0265"
+    },
+    {
+      "test_type_id": 35,
+      "indicator_id": "MOZ-TI-0266"
+    },
+    {
+      "test_type_id": 35,
+      "indicator_id": "MOZ-TI-0267"
     }
   ],
   "test_type_specimen_links": [
