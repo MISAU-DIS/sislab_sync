@@ -45,7 +45,10 @@ module Dictionary
         Field.new(name: :performed_on_sex, kind: :select, options: { collection: -> { TestType::SEXES } }),
         Field.new(name: :department_id, kind: :belongs_to,
                   options: { collection: -> { Department.active.order(:name) } }),
-        # Kept as a published external code, not a column: see TestType#apolo_code.
+        # Kept as a published external code, not a column: see ApoloCoded.
+        Field.new(name: :apolo_code, kind: :code)
+      ],
+      "test_panels" => [
         Field.new(name: :apolo_code, kind: :code)
       ]
     }.freeze

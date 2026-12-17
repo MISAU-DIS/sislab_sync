@@ -71,7 +71,7 @@ Resposta estruturada:
   "data": {
     "mode": "local",
     "node_code": "HCM",
-    "version": "4.0.1",
+    "version": "4.1.0",
     "time": "2026-08-18T11:40:00Z"
   },
   "meta": {},
@@ -367,7 +367,9 @@ nacional, que continua a ser a chave dos pedidos, das associações e do contrat
 `dictionary:apolo_codes`, que por omissão só mostra o que faria e com `APPLY=1` grava: acrescenta o
 código a cada exame que ainda não o tem, dá-lhe uma revisão nova para os nós locais o receberem no pull
 seguinte, e deixa de fora (e reporta) um exame que já tenha outro código Apolo ou um código que já seja
-de outro exame. Daí em diante, o código Apolo de um exame edita-se no ecrã do exame, no nó nacional.
+de outro exame ou painel. Daí em diante, o código Apolo de um exame edita-se no ecrã do exame, no nó nacional.
+Um painel pode levar um código do mesmo sistema, dado no ecrã do painel: a recepção pesquisa exames e painéis
+no mesmo campo, por isso um número só pode ser de um deles.
 
 O relatório de qualidade é gerado no fim da carga e não a bloqueia. `SKIP_BLOCKED=1` retém em rascunho
 os exames sem indicadores ou sem espécime, para serem corrigidos antes de chegarem aos laboratórios.
@@ -438,7 +440,7 @@ Em produção utiliza-se a imagem final do `Dockerfile`, distinta do estágio `d
 Nos servidores do SISLAB a imagem não se constrói: o workflow *Publish image* publica-a em `ghcr.io/misau-dis/sislab_sync` (`:dev` a cada push em `dev`, `:preview` em `preview`, `:vX.Y.Z` a cada release, com o `sislab-sync-vX.Y.Z.tar.gz` anexado para instalações sem internet), e o `sislab-agent` do [MISAU-DIS/sislab-deploy](https://github.com/MISAU-DIS/sislab-deploy) aplica a versão que a chave `sync:` do `instalacoes.yml` atribui a cada laboratório. Construção manual:
 
 ```bash
-docker build -t sislab_sync:4.0.1 .
+docker build -t sislab_sync:4.1.0 .
 ```
 
 A mesma imagem serve ambos os tipos de nó. O modo de operação é lido do ambiente em tempo de execução e não é fixado na construção.
@@ -478,13 +480,13 @@ docker run -d --name sislab_sync \
   -e DATABASE_HOST=... -e DATABASE_USER=... -e DATABASE_PASSWORD=... \
   -e DATABASE_NAME=sislab_sync_production \
   -e REDIS_URL=redis://... \
-  -p 127.0.0.1:3000:3000 sislab_sync:4.0.1
+  -p 127.0.0.1:3000:3000 sislab_sync:4.1.0
 ```
 
 Em modo `local`, um processo Sidekiq adicional executa o despacho da outbox, a receção de amostras referidas e a sincronização do dicionário (ver [secção 5.3](#53-agendamento-de-trabalhos-em-segundo-plano-modo-local)). Utiliza a mesma imagem e o mesmo conjunto de variáveis:
 
 ```bash
-docker run -d --name sislab_sync_worker <mesmas variáveis> sislab_sync:4.0.1 bundle exec sidekiq
+docker run -d --name sislab_sync_worker <mesmas variáveis> sislab_sync:4.1.0 bundle exec sidekiq
 ```
 
 ### 8.5. Terminação TLS
@@ -521,7 +523,7 @@ A variável não desativa proteção alguma que o transporte já possua: alinha 
 | Efémero (manutenção) | Não migra; requer invocação explícita. |
 
 ```bash
-docker run --rm <variáveis> sislab_sync:4.0.1 bin/rails db:prepare
+docker run --rm <variáveis> sislab_sync:4.1.0 bin/rails db:prepare
 ```
 
 ### 8.7. Primeiro Arranque

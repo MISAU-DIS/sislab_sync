@@ -112,12 +112,7 @@ module Dictionary
     def holder_of(code, test_type, planned)
       return planned[code] if planned.key?(code) && planned[code] != test_type
 
-      uuid = ExternalMapping.published
-                            .where(system: ExternalMapping::APOLO, entity_type: TestType.entity_type,
-                                   external_code: code)
-                            .where.not(entity_uuid: test_type.uuid)
-                            .pick(:entity_uuid)
-      uuid && TestType.find_by(uuid: uuid)
+      ApoloCoded.holder_of(code, except: test_type.uuid)
     end
 
     def write

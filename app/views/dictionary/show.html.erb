@@ -62,7 +62,7 @@
                 <th class="px-5 py-2.5"><%= t(".links") %></th>
               <% end %>
               <th class="px-5 py-2.5"><%= t("dictionary.columns.loinc") %></th>
-              <% if @entity_type == "test_types" %>
+              <% if apolo_coded?(@entity_type) %>
                 <th class="px-5 py-2.5"><%= t("dictionary.columns.apolo") %></th>
               <% end %>
               <th class="px-5 py-2.5"><%= t("dictionary.columns.revision") %></th>
@@ -113,7 +113,7 @@
                     <span class="text-xs text-slate-400"><%= t("dictionary.no_loinc") %></span>
                   <% end %>
                 </td>
-                <% if @entity_type == "test_types" %>
+                <% if apolo_coded?(@entity_type) %>
                   <td class="px-5 py-2.5">
                     <% if (apolo = apolo_code_of(entry)) %>
                       <span class="font-mono text-xs text-slate-700"><%= apolo %></span>

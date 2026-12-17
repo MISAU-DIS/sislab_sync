@@ -3,6 +3,7 @@
 # A set of tests ordered together under one name.
 class TestPanel < ApplicationRecord
   include DictionaryEntry
+  include ApoloCoded
 
   self.national_code_prefix = "TP"
 

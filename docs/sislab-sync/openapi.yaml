@@ -20,7 +20,7 @@ openapi: 3.1.0
 
 info:
   title: SISLAB Sync
-  version: 4.0.1
+  version: 4.1.0
   summary: API REST para pedidos, resultados e sincronização de dados laboratoriais.
   description: |
     Interface de comunicação entre o sistema de registo clínico (**EMR**), o
@@ -2255,6 +2255,8 @@ components:
                   `apolo` é o código numérico que o Apolo do Hospital Central de
                   Maputo dá a um teste (em `test_types`), guardado no mLab como
                   `local_id`; fica ao lado do código nacional e não o substitui.
+                  Um painel (em `test_panels`) também pode ter um, e o mesmo número
+                  nunca é de um teste e de um painel.
                   `hl7_0490` é o código do motivo de rejeição na tabela HL7 0490
                   (*Specimen reject reason*), a lista de respostas do termo LOINC
                   93048-7: o LOINC não codifica os motivos um a um.
