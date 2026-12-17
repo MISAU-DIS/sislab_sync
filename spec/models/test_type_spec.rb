@@ -70,6 +70,14 @@ RSpec.describe TestType do
       expect(other.errors[:apolo_code]).to eq([ "já é o código rápido de #{holder.national_code} — Hepatite A" ])
     end
 
+    it "is not the number of a panel either" do
+      panel = create(:test_panel, name: "Perfil Renal", apolo_code: "9002")
+      test_type = create(:test_type)
+
+      expect(test_type.update(apolo_code: "9002")).to be(false)
+      expect(test_type.errors[:apolo_code]).to eq([ "já é o código rápido de #{panel.national_code} — Perfil Renal" ])
+    end
+
     it "may be the same number as another test's mLab id" do
       create(:external_mapping, system: "mlab", entity_type: "test_types", external_code: "70",
                                 entity_uuid: create(:test_type).uuid)

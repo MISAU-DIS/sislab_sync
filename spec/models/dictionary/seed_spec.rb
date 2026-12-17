@@ -66,6 +66,26 @@ RSpec.describe Dictionary::Seed do
       expect(result.published).to eq(Dictionary.models.sum { |model| model.active.count })
     end
 
+    # Created by hand on the national node after the mLab rows, and carried by
+    # the catalogue so that a node seeded afresh gives them the same codes.
+    it "gives the indicators created on the national node their codes there, on the Hemograma Completo" do
+      described_class.new(actor: "spec").call
+
+      expected = {
+        "MOZ-TI-0261" => [ "IG#", "10^3/uL" ], "MOZ-TI-0262" => [ "IG%", "%" ],
+        "MOZ-TI-0263" => [ "RET-He", "pg" ], "MOZ-TI-0264" => [ "IRF", "%" ],
+        "MOZ-TI-0265" => [ "LFR", "%" ], "MOZ-TI-0266" => [ "MFR", "%" ], "MOZ-TI-0267" => [ "HFR", "%" ]
+      }
+      indicators = Indicator.where(national_code: expected.keys)
+
+      expect(indicators.to_h { |row| [ row.national_code, [ row.name, row.unit ] ] }).to eq(expected)
+      expect(indicators.map(&:value_type).uniq).to eq([ "Numeric" ])
+      expect(indicators).to all(be_active)
+      expect(TestType.find_by(national_code: "MOZ-TT-0035").indicators).to include(*indicators)
+      expect(ExternalMapping.where(entity_uuid: indicators.map(&:uuid))).to be_empty
+      expect(Indicator.find_by(national_code: "MOZ-TI-0213")).to have_attributes(name: "RET %")
+    end
+
     # Every test of the HCM requisition form with a one-to-one match in the
     # catalogue. "Tempo de Sangramento" is on the form and not in the catalogue.
     it "gives the tests Apolo knows their Apolo code, beside the national code" do

@@ -217,6 +217,19 @@ RSpec.describe "Dicionário na interface", type: :request do
         expect(TestType.find_by(name: "Hepatite A").apolo_code).to eq("70")
       end
 
+      it "dá um código rápido a um painel e mostra-o na lista" do
+        entry = create(:test_panel, name: "Perfil Renal")
+
+        patch dictionary_entry_path("test_panels", entry.national_code),
+              params: { entry: { name: "Perfil Renal", apolo_code: "9002" } }
+        expect(entry.reload.apolo_code).to eq("9002")
+
+        get dictionary_entity_path("test_panels")
+
+        expect(response.body).to include("Código rápido")
+        expect(response.body).to include("9002")
+      end
+
       it "activa um rascunho e assina quem o fez" do
         user = create(:user, :admin, name: "Ana Machava", email: "ana@hcm.gov.mz")
         sign_in(user)
