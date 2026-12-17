@@ -367,7 +367,9 @@ nacional, que continua a ser a chave dos pedidos, das associações e do contrat
 `dictionary:apolo_codes`, que por omissão só mostra o que faria e com `APPLY=1` grava: acrescenta o
 código a cada exame que ainda não o tem, dá-lhe uma revisão nova para os nós locais o receberem no pull
 seguinte, e deixa de fora (e reporta) um exame que já tenha outro código Apolo ou um código que já seja
-de outro exame. Daí em diante, o código Apolo de um exame edita-se no ecrã do exame, no nó nacional.
+de outro exame ou painel. Daí em diante, o código Apolo de um exame edita-se no ecrã do exame, no nó nacional.
+Um painel pode levar um código do mesmo sistema, dado no ecrã do painel: a recepção pesquisa exames e painéis
+no mesmo campo, por isso um número só pode ser de um deles.
 
 O relatório de qualidade é gerado no fim da carga e não a bloqueia. `SKIP_BLOCKED=1` retém em rascunho
 os exames sem indicadores ou sem espécime, para serem corrigidos antes de chegarem aos laboratórios.

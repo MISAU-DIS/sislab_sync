@@ -396,7 +396,7 @@ pt:
       short_name: O que aparece num boletim estreito ou numa etiqueta.
       apolo_code: >-
         Número curto que se escreve na pesquisa do laboratório para encontrar
-        este teste. Não pode repetir o de outro teste.
+        este teste ou painel. Não pode repetir o de outro teste ou painel.
     associations:
       none: Nada associado ainda.
       add: Associar
@@ -651,9 +651,16 @@ pt:
         role: Perfil
       test_type:
         apolo_code: Código rápido
+      test_panel:
+        apolo_code: Código rápido
     errors:
       models:
         test_type:
+          attributes:
+            apolo_code:
+              not_a_positive_integer: tem de ser um número inteiro positivo
+              taken_by: "já é o código rápido de %{code} — %{name}"
+        test_panel:
           attributes:
             apolo_code:
               not_a_positive_integer: tem de ser um número inteiro positivo

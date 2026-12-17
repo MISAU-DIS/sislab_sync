@@ -28,6 +28,10 @@ module DictionaryHelper
     end
   end
 
+  def apolo_coded?(entity_type)
+    Dictionary.model_for!(entity_type).include?(ApoloCoded)
+  end
+
   # The entry's Apolo code from the mappings already loaded with it, so a list
   # of a hundred tests does not ask for each one separately.
   def apolo_code_of(entry)
