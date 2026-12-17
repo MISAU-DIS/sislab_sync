@@ -10866,7 +10866,7 @@
       "min_age": 0,
       "max_age": 120,
       "sex": "Both",
-      "lower_range": "71.0",
+      "lower_range": "39.0",
       "upper_range": "115.0",
       "interpretation": "CREATININA",
       "value": null
